@@ -4,53 +4,164 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GAON MART</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f5f7f2;color:#173d26}
-header{background:#07552d;color:white;padding:20px}
-header h1{margin:0;font-size:26px}
-header p{margin:6px 0 0}
-.search{padding:15px}
-input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:16px}
-h2{padding:0 15px;font-size:20px}
-.categories{display:flex;gap:10px;padding:0 15px;overflow:auto}
-.category{background:white;padding:14px;border-radius:12px;min-width:90px;text-align:center}
-.products{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px}
-.product{background:white;padding:14px;border-radius:12px}
-.product img{width:100%;height:100px;object-fit:contain}
-.price{font-weight:bold;color:#07552d}
-button{background:#07552d;color:white;border:0;padding:11px;border-radius:8px;width:100%}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7f4;color:#222}
+header{background:#087b43;color:white;padding:17px}
+header h2{margin:0;font-size:25px}
+header p{margin:5px 0 0;font-size:13px}
+.search{padding:14px}
+input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size:16px}
+h3{padding:0 14px;margin-bottom:10px}
+.categories{display:flex;gap:10px;overflow-x:auto;padding:5px 14px 15px}
+.cat{background:white;border:1px solid #ddd;border-radius:20px;padding:10px 16px;white-space:nowrap}
+.cat.active{background:#087b43;color:white}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+.card{background:white;border-radius:12px;padding:10px;box-shadow:0 2px 7px #0001}
+.card img{width:100%;height:120px;object-fit:contain;background:#f7f7f7;border-radius:8px}
+.card h4{margin:9px 0 5px}
+.price{font-weight:bold;color:#087b43}
+button{background:#087b43;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer}
+.card button{width:100%;margin-top:8px}
+#message{padding:15px;color:#666}
+.cartbar{position:sticky;bottom:0;background:#087b43;color:white;padding:14px;text-align:center;font-weight:bold}
 </style>
 </head>
 <body>
+
 <header>
-<h1>GAON MART 🛒</h1>
-<p>Aapke gaon ki apni online dukaan</p>
+<h2>🛒 GAON MART</h2>
+<p>आपके गाँव की अपनी ऑनलाइन दुकान</p>
 </header>
+
 <div class="search">
-<input placeholder="Samaan khoje...">
+<input id="search" placeholder="प्रोडक्ट खोजें..." oninput="showProducts()">
 </div>
-<h2>Categories</h2>
-<div class="categories">
-<div class="category">🍚<br>Grocery</div>
-<div class="category">🥛<br>Dairy</div>
-<div class="category">🥬<br>Vegetables</div>
-<div class="category">🍪<br>Snacks</div>
+
+<h3>Categories</h3>
+<div class="categories" id="categories">
+<button class="cat active" onclick="filterCategory('all',this)">सभी</button>
 </div>
-<h2>Popular Products</h2>
-<div class="products">
-<div class="product">
-<img src="https://placehold.co/200x120?text=Rice">
-<h3>Rice</h3>
-<p class="price">₹60 / kg</p>
-<button onclick="alert('Rice added')">Add to Cart</button>
+
+<h3>हमारे Products</h3>
+<div id="message">Products लोड हो रहे हैं...</div>
+<div class="products" id="products"></div>
+
+<div class="cartbar" onclick="showCart()">
+🛒 मेरा Cart: <span id="cartCount">0</span> Items
 </div>
-<div class="product">
-<img src="https://placehold.co/200x120?text=Oil">
-<h3>Cooking Oil</h3>
-<p class="price">₹150 / L</p>
-<button onclick="alert('Oil added')">Add to Cart</button>
-</div>
-</div>
+
+<script>
+const SUPABASE_URL = "cdtailjvigkvtwecepqw";
+const SUPABASE_KEY = "sb_publishable_AbqS6as26JiMIUlYslqAfA_FUV1v_Np";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allProducts=[];
+let allCategories=[];
+let selectedCategory='all';
+let cart=[];
+
+async function loadData(){
+try{
+const [p,c]=await Promise.all([
+db.from('products').select('*').eq('is_active',true),
+db.from('categories').select('*').eq('is_active',true)
+]);
+
+if(p.error) throw p.error;
+if(c.error) throw c.error;
+
+allProducts=p.data||[];
+allCategories=c.data||[];
+showCategories();
+showProducts();
+
+}catch(error){
+document.getElementById('message').innerText='डेटा लोड नहीं हुआ: '+error.message;
+}
+}
+
+function showCategories(){
+const box=document.getElementById('categories');
+box.innerHTML='<button class="cat active" onclick="filterCategory(\\'all\\',this)">सभी</button>';
+allCategories.forEach(cat=>{
+const b=document.createElement('button');
+b.className='cat';
+b.textContent=cat.name;
+b.onclick=()=>filterCategory(cat.id,b);
+box.appendChild(b);
+});
+}
+
+function filterCategory(id,btn){
+selectedCategory=id;
+document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
+btn.classList.add('active');
+showProducts();
+}
+
+function showProducts(){
+const search=document.getElementById('search').value.toLowerCase();
+const box=document.getElementById('products');
+box.innerHTML='';
+
+const list=allProducts.filter(p=>
+(selectedCategory==='all'||String(p.category_id)===String(selectedCategory)) &&
+(p.name||'').toLowerCase().includes(search)
+);
+
+document.getElementById('message').innerText=list.length?'':'अभी कोई Product नहीं मिला।';
+
+list.forEach(p=>{
+const card=document.createElement('div');
+card.className='card';
+
+const img=document.createElement('img');
+img.src=p.image_url||'https://placehold.co/300x200?text=GAON+MART';
+img.alt=p.name;
+img.onerror=()=>img.src='https://placehold.co/300x200?text=GAON+MART';
+
+const name=document.createElement('h4');
+name.textContent=p.name;
+
+const price=document.createElement('div');
+price.className='price';
+price.textContent='₹'+Number(p.price||0).toFixed(2);
+
+const stock=document.createElement('p');
+stock.textContent=Number(p.stock||0)>0?'स्टॉक उपलब्ध':'स्टॉक खत्म';
+
+const btn=document.createElement('button');
+btn.textContent=Number(p.stock||0)>0?'Add to Cart':'Out of Stock';
+btn.disabled=Number(p.stock||0)<=0;
+btn.onclick=()=>addCart(p);
+
+card.append(img,name,price,stock,btn);
+box.appendChild(card);
+});
+}
+
+function addCart(p){
+const item=cart.find(x=>x.id===p.id);
+if(item)item.qty++;
+else cart.push({...p,qty:1});
+document.getElementById('cartCount').innerText=
+cart.reduce((s,x)=>s+x.qty,0);
+}
+
+function showCart(){
+if(!cart.length){alert('आपका Cart खाली है।');return;}
+let total=0;
+let details=cart.map(p=>{
+total+=Number(p.price)*p.qty;
+return p.name+' x '+p.qty+' = ₹'+(Number(p.price)*p.qty).toFixed(2);
+});
+alert(details.join('\\n')+'\\n\\nकुल: ₹'+total.toFixed(2)+'\\n\\nऑर्डर सुविधा अगली स्टेज में जोड़ी जाएगी।');
+}
+
+loadData();
+</script>
 </body>
 </html>
