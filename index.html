@@ -82,7 +82,7 @@ showProducts();
 document.getElementById('message').innerText='डेटा लोड नहीं हुआ: '+error.message;
 }
 }
-
+console.error("GAON MART ERROR:", error);
 function showCategories(){
 const box=document.getElementById('categories');
 box.innerHTML='<button class="cat active" onclick="filterCategory(\\'all\\',this)">सभी</button>';
