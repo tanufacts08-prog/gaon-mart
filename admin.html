@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAON MART Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#f3f6f3;font-family:Arial;color:#222}
+header{background:#087b43;color:white;padding:20px}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:16px;border-radius:12px;margin:14px 0}
+input{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+button{background:#087b43;color:white;border:0;padding:12px 18px;border-radius:8px;margin-top:8px}
+.product{padding:12px;border-bottom:1px solid #ddd}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>GAON MART</h2>
+<p>Admin Dashboard</p>
+</header>
+<main>
+<div class="card" id="login">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="loginAdmin()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<h3>Admin Dashboard</h3>
+<button onclick="logout()">Logout</button>
+<div class="card">
+<h3>नया Product जोड़ें</h3>
+<input id="pname" placeholder="Product Name">
+<input id="price" type="number" placeholder="Price">
+<input id="stock" type="number" placeholder="Stock">
+<input id="image" placeholder="Image URL">
+<button onclick="addProduct()">Save Product</button>
+<p id="productMsg"></p>
+</div>
+<div class="card">
+<h3>सभी Products</h3>
+<div id="productList">Loading...</div>
+</div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL="YAHAN_PROJECT_URL_DALO";
+const SUPABASE_KEY="YAHAN_PUBLISHABLE_KEY_DALO";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function loginAdmin(){
+const email=document.getElementById('email').value;
+const password=document.getElementById('password').value;
+const msg=document.getElementById('loginMsg');
+msg.innerText='Checking...';
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){msg.innerText=error.message;return;}
+const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',data.user.id).single();
+if(profileError||profile.role!=='admin'){
+await db.auth.signOut();
+msg.innerText='Admin permission नहीं है।';
+return;
+}
+document.getElementById('login').classList.add('hidden');
+document.getElementById('dashboard').classList.remove('hidden');
+loadProducts();
+}
+
+async function loadProducts(){
+const {data,error}=await db.from('products').select('*').order('id',{ascending:false});
+const box=document.getElementById('productList');
+if(error){box.innerText=error.message;return;}
+box.innerHTML='';
+(data||[]).forEach(p=>{
+const div=document.createElement('div');
+div.className='product';
+div.textContent=p.name+' | ₹'+p.price+' | Stock: '+p.stock;
+box.appendChild(div);
+});
+if(!data.length)box.innerText='अभी कोई Product नहीं है।';
+}
+
+async function addProduct(){
+const name=document.getElementById('pname').value.trim();
+const price=Number(document.getElementById('price').value);
+const stock=Number(document.getElementById('stock').value);
+const image_url=document.getElementById('image').value.trim();
+const msg=document.getElementById('productMsg');
+if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0){
+msg.innerText='सही नाम, कीमत और स्टॉक भरें।';return;
+}
+const {error}=await db.from('products').insert([{name,price,stock,image_url,is_active:true}]);
+if(error){msg.innerText=error.message;return;}
+msg.innerText='Product सेव हो गया!';
+loadProducts();
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+</script>
+</body>
+</html>
