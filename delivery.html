@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAON MART Delivery</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#f3f6f3;font-family:Arial;color:#222}
+header{background:#087b43;color:white;padding:18px}
+main{max-width:600px;margin:auto;padding:15px}
+.card{background:white;padding:15px;border-radius:12px;margin:14px 0}
+input{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
+button{background:#087b43;color:white;border:0;border-radius:8px;padding:11px 16px;margin:5px 3px}
+.order{border-bottom:1px solid #ddd;padding:12px 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>GAON MART</h2>
+<p>Delivery Partner App</p>
+</header>
+<main>
+<div class="card" id="login">
+<h3>Delivery Login</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="loginStaff()">Login</button>
+<p id="msg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<h3>मेरे Orders</h3>
+<button onclick="loadOrders()">Refresh Orders</button>
+<button onclick="logout()">Logout</button>
+<div class="card" id="orders">Loading...</div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL="YAHAN_PROJECT_URL_DALO";
+const SUPABASE_KEY="YAHAN_PUBLISHABLE_KEY_DALO";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function loginStaff(){
+const email=document.getElementById('email').value;
+const password=document.getElementById('password').value;
+const msg=document.getElementById('msg');
+msg.innerText='Checking...';
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){msg.innerText=error.message;return;}
+const {data:staff,error:staffError}=await db.from('delivery_staff').select('id').eq('user_id',data.user.id).single();
+if(staffError||!staff){
+await db.auth.signOut();
+msg.innerText='Delivery account नहीं मिला।';
+return;
+}
+document.getElementById('login').classList.add('hidden');
+document.getElementById('dashboard').classList.remove('hidden');
+loadOrders();
+}
+
+async function loadOrders(){
+const box=document.getElementById('orders');
+box.innerText='Orders लोड हो रहे हैं...';
+const {data,error}=await db.from('orders').select('id,status,total_amount,created_at').order('created_at',{ascending:false});
+if(error){box.innerText=error.message;return;}
+box.innerHTML='';
+if(!data.length){box.innerText='अभी कोई Order नहीं है।';return;}
+data.forEach(order=>{
+const div=document.createElement('div');
+div.className='order';
+const title=document.createElement('b');
+title.textContent='Order #'+order.id;
+const detail=document.createElement('p');
+detail.textContent='Status: '+order.status+' | Total: ₹'+order.total_amount;
+div.append(title,detail);
+box.appendChild(div);
+});
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+</script>
+</body>
+</html>
