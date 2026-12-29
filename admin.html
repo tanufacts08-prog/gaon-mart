@@ -248,7 +248,7 @@ async function addProduct() {
   document.getElementById("pcategory").value = "";
   await loadProducts();
 }
-
+  
 async function editProduct(product) {
   const name = prompt("Product का नया नाम:", product.name || "");
   if (name === null) return;
