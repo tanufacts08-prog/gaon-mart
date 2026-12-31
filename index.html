@@ -38,6 +38,7 @@ textarea{min-height:90px}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px;border-top:1px solid #ddd;z-index:8}
 .bottom button{background:white;color:#087b3b;padding:8px}
 .notice{background:#fff4d9;padding:10px;border-radius:8px;font-size:13px}
+#loginMsg{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -65,9 +66,7 @@ textarea{min-height:90px}
  <div class="panel">
   <h2>Gmail OTP से लॉगिन करें</h2>
   <p class="small">अपना Gmail address डालें। उस पर 6 अंकों का OTP भेजा जाएगा।</p>
-
   <input id="email" type="email" placeholder="आपका Gmail address">
-
   <button class="full" id="sendOtpBtn" onclick="sendEmailOTP()">OTP भेजें</button>
 
   <div id="otpArea" class="hidden">
@@ -364,7 +363,7 @@ async function loadOrders(){
  </div>`).join("");
 }
 
-/* GMAIL SIX DIGIT OTP LOGIN */
+/* GMAIL OTP - ERROR DIAGNOSTIC */
 
 async function sendEmailOTP(){
  const email=el("email").value.trim().toLowerCase();
@@ -375,21 +374,45 @@ async function sendEmailOTP(){
  }
 
  el("sendOtpBtn").disabled=true;
- el("loginMsg").textContent="Gmail पर OTP भेजा जा रहा है...";
+ el("loginMsg").textContent="SMTP टेस्ट हो रहा है...";
 
- const {error}=await db.auth.signInWithOtp({
-  email:email
- });
+ try{
+  const {data,error}=await db.auth.signInWithOtp({
+   email:email,
+   options:{shouldCreateUser:true}
+  });
 
- el("sendOtpBtn").disabled=false;
+  el("sendOtpBtn").disabled=false;
 
- if(error){
-  el("loginMsg").textContent="OTP नहीं भेजा गया: "+error.message;
-  return;
+  if(error){
+   const details={
+    name:error.name,
+    message:error.message,
+    status:error.status,
+    code:error.code,
+    cause:error.cause
+   };
+
+   el("loginMsg").textContent=
+    "OTP ERROR DETAILS:\n"+
+    JSON.stringify(details,null,2);
+   return;
+  }
+
+  el("otpArea").classList.remove("hidden");
+  el("loginMsg").textContent=
+   "OTP भेजने की Request सफल हुई। Inbox और Spam देखें।";
+
+ }catch(err){
+  el("sendOtpBtn").disabled=false;
+  el("loginMsg").textContent=
+   "NETWORK ERROR:\n"+
+   JSON.stringify({
+    name:err.name,
+    message:err.message,
+    stack:err.stack
+   },null,2);
  }
-
- el("otpArea").classList.remove("hidden");
- el("loginMsg").textContent="Gmail पर OTP भेज दिया गया है। Inbox और Spam देखें।";
 }
 
 async function verifyEmailOTP(){
@@ -446,22 +469,29 @@ async function logout(){
 }
 
 async function init(){
- const {data}=await db.auth.getSession();
+ try{
+  const {data,error}=await db.auth.getSession();
 
- if(data.session){
-  currentUser=data.session.user;
-  el("loginTop").classList.add("hidden");
-  el("accountTop").classList.remove("hidden");
+  if(error)console.error("Session Error:",error);
+
+  if(data?.session){
+   currentUser=data.session.user;
+   el("loginTop").classList.add("hidden");
+   el("accountTop").classList.remove("hidden");
+  }
+
+  db.auth.onAuthStateChange((_event,session)=>{
+   currentUser=session?.user||null;
+   el("loginTop").classList.toggle("hidden",!!currentUser);
+   el("accountTop").classList.toggle("hidden",!currentUser);
+  });
+
+  await loadProducts();
+ }catch(err){
+  el("products").textContent="App Error: "+err.message;
  }
-
- db.auth.onAuthStateChange((_event,session)=>{
-  currentUser=session?.user||null;
-  el("loginTop").classList.toggle("hidden",!!currentUser);
-  el("accountTop").classList.toggle("hidden",!currentUser);
- });
-
- await loadProducts();
 }
+
 init();
 </script>
 </body>
