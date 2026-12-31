@@ -63,10 +63,20 @@ textarea{min-height:90px}
 
 <section id="login" class="hidden">
  <div class="panel">
-  <h2>Email से लॉगिन करें</h2>
-  <p class="small">अपना Email address डालें। उस पर Login Link भेजा जाएगा।</p>
-  <input id="email" type="email" placeholder="आपका Email address">
-  <button class="full" onclick="sendEmailLink()">Login Link भेजें</button>
+  <h2>Gmail OTP से लॉगिन करें</h2>
+  <p class="small">अपना Gmail address डालें। उस पर 6 अंकों का OTP भेजा जाएगा।</p>
+
+  <input id="email" type="email" placeholder="आपका Gmail address">
+
+  <button class="full" id="sendOtpBtn" onclick="sendEmailOTP()">OTP भेजें</button>
+
+  <div id="otpArea" class="hidden">
+   <p class="small">अपने Gmail Inbox में आया 6 अंकों का OTP डालें।</p>
+   <input id="emailOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
+   <button class="full" id="verifyOtpBtn" onclick="verifyEmailOTP()">OTP Verify करें और Login करें</button>
+   <button class="full" style="background:#777" onclick="sendEmailOTP()">दोबारा OTP भेजें</button>
+  </div>
+
   <p id="loginMsg" class="small"></p>
   <button class="full" style="background:#777" onclick="showHome()">वापस जाएँ</button>
  </div>
@@ -354,35 +364,74 @@ async function loadOrders(){
  </div>`).join("");
 }
 
-/* EMAIL LOGIN LINK */
-async function sendEmailLink(){
+/* GMAIL SIX DIGIT OTP LOGIN */
+
+async function sendEmailOTP(){
  const email=el("email").value.trim().toLowerCase();
 
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  el("loginMsg").textContent="सही Email address डालें";
+  el("loginMsg").textContent="सही Gmail address डालें";
   return;
  }
 
- el("loginMsg").textContent="Email भेजा जा रहा है...";
+ el("sendOtpBtn").disabled=true;
+ el("loginMsg").textContent="Gmail पर OTP भेजा जा रहा है...";
 
  const {error}=await db.auth.signInWithOtp({
-  email:email,
-  options:{
-   emailRedirectTo:"https://tanufacts08-prog.github.io/gaon-mart/"
-  }
+  email:email
  });
 
+ el("sendOtpBtn").disabled=false;
+
  if(error){
-  el("loginMsg").textContent="Email नहीं भेजा गया: "+error.message;
+  el("loginMsg").textContent="OTP नहीं भेजा गया: "+error.message;
   return;
  }
 
- el("loginMsg").textContent="Login Link आपके Email पर भेज दिया गया है। Inbox और Spam दोनों देखें।";
+ el("otpArea").classList.remove("hidden");
+ el("loginMsg").textContent="Gmail पर OTP भेज दिया गया है। Inbox और Spam देखें।";
+}
+
+async function verifyEmailOTP(){
+ const email=el("email").value.trim().toLowerCase();
+ const token=el("emailOtp").value.trim();
+
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  el("loginMsg").textContent="पहले सही Gmail address डालें";
+  return;
+ }
+
+ if(!/^\d{6}$/.test(token)){
+  el("loginMsg").textContent="6 अंकों का सही OTP डालें";
+  return;
+ }
+
+ el("verifyOtpBtn").disabled=true;
+ el("loginMsg").textContent="OTP Verify हो रहा है...";
+
+ const {data,error}=await db.auth.verifyOtp({
+  email:email,
+  token:token,
+  type:"email"
+ });
+
+ el("verifyOtpBtn").disabled=false;
+
+ if(error){
+  el("loginMsg").textContent="OTP गलत या Expired है: "+error.message;
+  return;
+ }
+
+ currentUser=data.user;
+ await afterLogin();
 }
 
 async function afterLogin(){
  el("loginTop").classList.add("hidden");
  el("accountTop").classList.remove("hidden");
+ el("otpArea").classList.add("hidden");
+ el("emailOtp").value="";
+ el("loginMsg").textContent="";
  showHome();
 }
 
