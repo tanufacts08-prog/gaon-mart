@@ -18,12 +18,15 @@ button:disabled{opacity:.6}
 button.delete{background:#c62828}
 button.secondary{background:#555}
 h2{margin-top:0;font-size:19px}
-.product{border-bottom:1px solid #ddd;padding:12px 0}
+.product{border-bottom:1px solid #ddd;padding:14px 0;display:flex;gap:12px;align-items:center}
+.product img{width:85px;height:85px;object-fit:contain;border-radius:8px;background:#f4f4f4}
+.product-info{flex:1;min-width:0}
 .product button{width:auto;padding:9px 14px}
 .small{font-size:13px;color:#666}
 #dashboard{display:none}
 #message{padding:10px;color:#b00020;white-space:pre-wrap}
 #login{max-width:430px;margin:35px auto}
+.file-label{display:block;margin-top:12px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -39,6 +42,7 @@ h2{margin-top:0;font-size:19px}
 </div>
 
 <div id="dashboard">
+
 <div class="panel">
 <h2>Admin Dashboard</h2>
 <p id="welcome">GAON MART Admin</p>
@@ -47,15 +51,33 @@ h2{margin-top:0;font-size:19px}
 
 <div class="panel">
 <h2>नया Product जोड़ें</h2>
+
 <input id="pname" placeholder="Product का नाम">
 <input id="pdescription" placeholder="Product की जानकारी">
-<input id="pprice" type="number" min="0" placeholder="कीमत (₹)">
-<input id="pstock" type="number" min="0" placeholder="Stock">
-<input id="pimage" placeholder="Image URL (वैकल्पिक)">
+
+<label class="file-label">Product की फोटो चुनें</label>
+<input id="pfile" type="file" accept="image/*">
+<div class="small">मोबाइल Gallery से फोटो चुनें। अधिकतम 5 MB।</div>
+
+<input id="pprice" type="number" min="0" step="0.01" placeholder="कीमत (₹)">
+<input id="pstock" type="number" min="0" step="1" placeholder="Stock">
+
+<label class="file-label">पैकेट का वजन / मात्रा</label>
+<input id="pquantity" type="number" min="0.001" step="0.001" value="1" placeholder="जैसे 5">
+
+<select id="punit">
+<option value="KG">KG</option>
+<option value="GM">GM</option>
+<option value="L">Litre</option>
+<option value="ML">ML</option>
+<option value="PCS">PCS</option>
+</select>
+
 <select id="pcategory">
 <option value="">Category चुनें (वैकल्पिक)</option>
 </select>
-<button onclick="addProduct()">Product जोड़ें</button>
+
+<button id="addBtn" onclick="addProduct()">Product जोड़ें</button>
 <div id="addMessage" class="small"></div>
 </div>
 
@@ -64,6 +86,7 @@ h2{margin-top:0;font-size:19px}
 <button onclick="loadProducts()">Refresh Products</button>
 <div id="products">Loading...</div>
 </div>
+
 </div>
 </main>
 
@@ -145,12 +168,43 @@ async function loadCategories(){
   });
 }
 
+async function uploadProductImage(file){
+  if(!file) return "";
+
+  if(!file.type.startsWith("image/")){
+    throw new Error("कृपया फोटो वाली फाइल चुनें।");
+  }
+
+  if(file.size>5*1024*1024){
+    throw new Error("फोटो 5 MB से छोटी होनी चाहिए।");
+  }
+
+  const extension=(file.name.split(".").pop()||"jpg")
+    .toLowerCase().replace(/[^a-z0-9]/g,"");
+
+  const fileName=Date.now()+"-"+Math.random().toString(36).slice(2)+
+    "."+extension;
+
+  const {error}=await db.storage.from("products").upload(
+    fileName,file,{
+      cacheControl:"3600",
+      upsert:false,
+      contentType:file.type
+    }
+  );
+
+  if(error) throw error;
+
+  const {data}=db.storage.from("products").getPublicUrl(fileName);
+  return data.publicUrl;
+}
+
 async function loadProducts(){
   const box=document.getElementById("products");
   box.textContent="Products लोड हो रहे हैं...";
 
   const {data,error}=await db.from("products")
-    .select("id,name,description,price,stock,image_url,is_active,category_id")
+    .select("id,name,description,price,stock,image_url,is_active,category_id,pack_quantity,unit")
     .order("id",{ascending:false});
 
   if(error){
@@ -168,11 +222,24 @@ async function loadProducts(){
     const item=document.createElement("div");
     item.className="product";
 
+    if(product.image_url){
+      const img=document.createElement("img");
+      img.src=product.image_url;
+      img.alt=product.name||"Product";
+      item.appendChild(img);
+    }
+
+    const info=document.createElement("div");
+    info.className="product-info";
+
     const name=document.createElement("b");
     name.textContent=product.name||"बिना नाम का Product";
 
     const details=document.createElement("p");
-    details.textContent="कीमत: ₹"+product.price+
+    details.className="small";
+    details.textContent=
+      "वजन: "+(product.pack_quantity??1)+" "+(product.unit||"PCS")+
+      " | कीमत: ₹"+product.price+
       " | Stock: "+product.stock+
       " | "+(product.is_active?"Active":"Inactive");
 
@@ -185,70 +252,154 @@ async function loadProducts(){
     del.className="delete";
     del.onclick=()=>deleteProduct(product.id,product.name);
 
-    item.append(name,details,edit,del);
+    info.append(name,details,edit,del);
+    item.appendChild(info);
     box.appendChild(item);
   });
 }
 
 async function addProduct(){
+  const btn=document.getElementById("addBtn");
+
   const name=document.getElementById("pname").value.trim();
   const description=document.getElementById("pdescription").value.trim();
   const price=Number(document.getElementById("pprice").value);
   const stock=Number(document.getElementById("pstock").value);
-  const image_url=document.getElementById("pimage").value.trim();
+  const quantity=Number(document.getElementById("pquantity").value);
+  const unit=document.getElementById("punit").value;
   const categoryValue=document.getElementById("pcategory").value;
+  const file=document.getElementById("pfile").files[0];
 
   if(!name||document.getElementById("pprice").value===""||
     document.getElementById("pstock").value===""||
-    !Number.isFinite(price)||!Number.isFinite(stock)||price<0||stock<0){
-    showMessage("addMessage","Product नाम, सही कीमत और Stock भरें।");
+    document.getElementById("pquantity").value===""||
+    !Number.isFinite(price)||!Number.isFinite(stock)||
+    !Number.isFinite(quantity)||price<0||stock<0||quantity<=0){
+    showMessage("addMessage","नाम, कीमत, Stock और सही वजन भरें।");
     return;
   }
 
-  const product={name,description,price,stock,image_url,is_active:true};
-  if(categoryValue) product.category_id=Number(categoryValue);
+  btn.disabled=true;
+  btn.textContent="जोड़ रहे हैं...";
+  showMessage("addMessage","कृपया इंतजार करें...");
 
-  const {error}=await db.from("products").insert(product);
-  if(error){
+  try{
+    let image_url="";
+
+    if(file){
+      showMessage("addMessage","फोटो अपलोड हो रही है...");
+      image_url=await uploadProductImage(file);
+    }
+
+    const product={
+      name,
+      description,
+      price,
+      stock,
+      image_url,
+      pack_quantity:quantity,
+      unit,
+      is_active:true
+    };
+
+    if(categoryValue) product.category_id=Number(categoryValue);
+
+    const {error}=await db.from("products").insert(product);
+    if(error) throw error;
+
+    showMessage("addMessage","Product सफलतापूर्वक जुड़ गया।");
+
+    ["pname","pdescription","pprice","pstock"].forEach(id=>{
+      document.getElementById(id).value="";
+    });
+
+    document.getElementById("pquantity").value="1";
+    document.getElementById("punit").value="KG";
+    document.getElementById("pfile").value="";
+    document.getElementById("pcategory").value="";
+
+    await loadProducts();
+
+  }catch(error){
     showMessage("addMessage","Product नहीं जुड़ा: "+error.message);
-    return;
+  }finally{
+    btn.disabled=false;
+    btn.textContent="Product जोड़ें";
   }
-
-  showMessage("addMessage","Product सफलतापूर्वक जुड़ गया।");
-  ["pname","pdescription","pprice","pstock","pimage"].forEach(id=>{
-    document.getElementById(id).value="";
-  });
-  document.getElementById("pcategory").value="";
-  await loadProducts();
 }
 
 async function editProduct(product){
   const name=prompt("Product का नया नाम:",product.name||"");
   if(name===null)return;
+
   const priceText=prompt("नई कीमत:",product.price);
   if(priceText===null)return;
+
   const stockText=prompt("नया Stock:",product.stock);
   if(stockText===null)return;
 
-  const price=Number(priceText),stock=Number(stockText);
+  const quantityText=prompt(
+    "पैकेट का वजन / मात्रा:",
+    product.pack_quantity??1
+  );
+  if(quantityText===null)return;
+
+  const unitText=prompt(
+    "Unit लिखें: KG, GM, L, ML या PCS",
+    product.unit||"PCS"
+  );
+  if(unitText===null)return;
+
+  const imageText=prompt(
+    "फोटो का Public URL (बदलना हो तो नया URL डालें):",
+    product.image_url||""
+  );
+  if(imageText===null)return;
+
+  const price=Number(priceText);
+  const stock=Number(stockText);
+  const quantity=Number(quantityText);
+  const unit=unitText.trim().toUpperCase();
+
   if(!name.trim()||priceText.trim()===""||stockText.trim()===""||
-    !Number.isFinite(price)||!Number.isFinite(stock)||price<0||stock<0){
-    alert("सही नाम, कीमत और Stock भरें।");
+    quantityText.trim()===""||!Number.isFinite(price)||
+    !Number.isFinite(stock)||!Number.isFinite(quantity)||
+    price<0||stock<0||quantity<=0||
+    !["KG","GM","L","ML","PCS"].includes(unit)){
+    alert("नाम, कीमत, Stock, वजन या Unit सही नहीं है।");
     return;
   }
 
   const {error}=await db.from("products")
-    .update({name:name.trim(),price,stock}).eq("id",product.id);
+    .update({
+      name:name.trim(),
+      price,
+      stock,
+      pack_quantity:quantity,
+      unit,
+      image_url:imageText.trim()
+    })
+    .eq("id",product.id);
 
-  if(error){alert("Update नहीं हुआ: "+error.message);return;}
+  if(error){
+    alert("Update नहीं हुआ: "+error.message);
+    return;
+  }
+
   alert("Product Update हो गया।");
   await loadProducts();
 }
 
 async function deleteProduct(id,name){
   if(!confirm("क्या "+name+" को Delete करना है?"))return;
+
   const {error}=await db.from("products").delete().eq("id",id);
-  if(error){alert("Delete नहीं हुआ: "+error.message);return;}
+
+  if(error){
+    alert("Delete नहीं हुआ: "+error.message);
+    return;
+  }
+
   alert("Product Delete हो गया।");
   await loadProducts();
 }
