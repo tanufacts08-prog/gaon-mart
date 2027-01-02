@@ -393,4 +393,63 @@ async function addCategory(){
 }
 
 async function deleteCategory(id){
- if(!confirm("Category d
+ const {error}=await db.from("categories").delete().eq("id",id);
+if(error){alert(error.message);return}
+await loadCategories();
+}
+
+async function loadOrders(){
+ const {data,error}=await db.from("orders").select("*").order("id",{ascending:false}).limit(200);
+ if(error){el("ordersTable").textContent=error.message;return}
+ orders=data||[];
+ el("ordersTable").innerHTML=orders.length?
+ `<table><tr><th>Order ID</th><th>Amount</th><th>Status</th><th>Payment</th></tr>
+ ${orders.map(o=>`<tr><td>${o.id}</td><td>${money(o.total_amount)}</td><td>${safe(o.status)}</td><td>${safe(o.payment_method)}</td></tr>`).join("")}</table>`:
+ '<div class="empty">अभी कोई Order नहीं है।</div>';
+ updateDashboard();
+}
+
+async function loadCustomers(){
+ const {data,error}=await db.from("profiles").select("*").eq("role","customer");
+ if(error){el("customersTable").textContent=error.message;return}
+ customers=data||[];
+ el("customersTable").innerHTML=customers.length?
+ `<table><tr><th>Name</th><th>Phone</th></tr>${customers.map(c=>`<tr><td>${safe(c.full_name)}</td><td>${safe(c.phone)}</td></tr>`).join("")}</table>`:
+ '<div class="empty">कोई Customer नहीं मिला।</div>';
+ updateDashboard();
+}
+
+async function loadDelivery(){
+ const {data,error}=await db.from("delivery_staff").select("*");
+ if(error){el("deliveryTable").textContent=error.message;return}
+ deliveryStaff=data||[];
+ el("deliveryTable").innerHTML='<div class="empty">Delivery Staff: '+deliveryStaff.length+'</div>';
+}
+
+async function loadReports(){
+ await loadOrders();
+ el("reportOrders").textContent=orders.length;
+ el("reportDelivered").textContent=orders.filter(o=>o.status==="delivered").length;
+ el("reportCancelled").textContent=orders.filter(o=>o.status==="cancelled").length;
+ el("reportRevenue").textContent=money(orders.filter(o=>o.status==="delivered").reduce((s,o)=>s+Number(o.total_amount||0),0));
+ el("reportStatus").textContent="Orders की रिपोर्ट लोड हो गई।";
+}
+
+function updateDashboard(){
+ el("totalOrders").textContent=orders.length;
+ el("totalProducts").textContent=products.length;
+ el("totalCustomers").textContent=customers.length;
+ el("totalRevenue").textContent=money(orders.filter(o=>o.status==="delivered").reduce((s,o)=>s+Number(o.total_amount||0),0));
+ el("recentOrders").innerHTML=orders.length?
+ `<table><tr><th>Order</th><th>Amount</th><th>Status</th></tr>${orders.slice(0,5).map(o=>`<tr><td>#${o.id}</td><td>${money(o.total_amount)}</td><td>${safe(o.status)}</td></tr>`).join("")}</table>`:
+ '<div class="empty">अभी कोई Order नहीं है।</div>';
+ el("lowStock").innerHTML=products.filter(p=>Number(p.stock)<5).map(p=>safe(p.name)+" — "+p.stock).join("<br>")||"Low stock product नहीं है।";
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+ el("loginBtn").addEventListener("click",login);
+ el("loginPassword").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+});
+</script>
+</body>
+</html>
