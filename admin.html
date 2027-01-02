@@ -2,304 +2,526 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GAON MART Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{--forest:#103b2a;--green:#087b3b;--lime:#b8df75;--cream:#f3f5e9;--ink:#183126;--muted:#718078;--line:#e1e9dc}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:var(--ink)}
-button,input,select,textarea{font:inherit}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6f3;
+ color:#183126;
+}
+button,input,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 85% 15%,#2b8953 0,transparent 32%),linear-gradient(135deg,#09291d,#145b39 60%,#0b3c28)}
-.login-card{background:#fffdf7;width:100%;max-width:410px;padding:32px;border-radius:22px;box-shadow:0 22px 60px #001b1180;border:1px solid #ffffff70}
-.logo{font-size:29px;font-weight:900;color:var(--green)}
-.login-card h2{margin:10px 0 22px;color:var(--forest)}
-.field{width:100%;padding:13px;border:1px solid #d6e2d5;border-radius:10px;margin:7px 0 14px;background:#f7f9f1;color:var(--ink);outline:none}
-.field:focus,input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #087b3b18}
-.primary{background:linear-gradient(135deg,#087b3b,#159653);color:white;border:0;border-radius:10px;padding:12px 17px;font-weight:700}
-.primary:disabled{opacity:.6;cursor:wait}
-.secondary{background:#e5f0d9;color:#175c35;border:1px solid #d5e7c8;border-radius:9px;padding:10px 13px;font-weight:700}
-.danger{background:#ffeded;color:#b42318;border:1px solid #f6d5d5;border-radius:9px;padding:9px 12px}
-.layout{display:flex;min-height:100vh}
-.sidebar{width:250px;background:linear-gradient(180deg,#0b3021,#123f2b 65%,#0b2c1e);color:white;padding:22px 15px;flex-shrink:0}
-.brand{font-size:24px;font-weight:900;padding:5px 10px 25px;color:#fff}
-.brand small{display:block;color:#b8df75;font-size:11px;letter-spacing:2px;margin-top:5px}
-.nav-title{font-size:10px;color:#9bbba5;padding:15px 12px 7px;text-transform:uppercase;letter-spacing:1.4px}
-.nav button{width:100%;text-align:left;padding:12px 13px;border:0;background:transparent;color:#e0eee3;border-radius:10px;margin:3px 0}
-.nav button:hover,.nav button.active{background:#236342;color:#fff}
-.main{flex:1;min-width:0}
-.topbar{height:70px;background:#fffdf7;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:5}
-.topbar strong{font-size:18px;color:var(--forest)}
-.user{font-size:13px;color:#607267;background:#edf3e7;padding:9px 13px;border-radius:20px;max-width:50%;overflow:hidden;text-overflow:ellipsis}
-.content{padding:25px;max-width:1500px;margin:auto}
-.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.page-head h1{font-size:25px;margin:0;color:var(--forest)}
-.muted{color:var(--muted);font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
-.stat{background:linear-gradient(145deg,#fffef9,#edf4e5);border:1px solid #dce8d4;border-radius:16px;padding:20px;box-shadow:0 7px 18px #284b2510}
-.stat span{font-size:13px;color:#65776a}
-.stat strong{display:block;font-size:28px;margin-top:10px;color:var(--green)}
-.panel{background:#fffdf8;border:1px solid #e1e9dc;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 6px 18px #284b250b}
-.panel h3{margin:0 0 15px;font-size:17px;color:var(--forest)}
-.table-wrap{overflow-x:auto;border-radius:10px}
-table{border-collapse:collapse;width:100%;min-width:600px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e9eee5;font-size:13px}
-th{color:#46604e;background:#edf3e6}
-td img{width:45px;height:45px;object-fit:cover;border-radius:9px}
-.status{display:inline-block;padding:5px 10px;border-radius:20px;background:#e2f1d9;color:#176239;font-size:11px;font-weight:700}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
-.small{padding:7px 10px;font-size:12px}
-.grid-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.grid-form label{font-size:12px;color:#526a59}
-.grid-form input,.grid-form select,.grid-form textarea{width:100%;padding:11px;border:1px solid #dce5d6;border-radius:9px;margin-top:6px;background:#fbfcf7;color:var(--ink)}
-.grid-form textarea{min-height:70px}
-.full{grid-column:1/-1}
-.message{padding:10px;border-radius:9px;margin:10px 0;font-size:13px;display:none;white-space:pre-wrap}
-.error{background:#ffeded;color:#b42318}
-.success{background:#e7f6e8;color:#087b3b}
-.empty{text-align:center;padding:30px;color:#77847b}
-.menu-btn{display:none;border:0;background:#e5f0d9;color:#145c35;padding:9px 11px;border-radius:9px}
-@media(max-width:850px){
-.sidebar{position:fixed;z-index:10;left:-260px;top:0;bottom:0;transition:.2s}
-.sidebar.open{left:0}
-.menu-btn{display:block}
-.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-.content{padding:15px}
-.topbar{padding:0 15px}
+
+.login{
+ min-height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ background:linear-gradient(135deg,#07351f,#087b43);
 }
-@media(max-width:480px){
-.cards{grid-template-columns:1fr 1fr}
-.stat{padding:14px}
-.stat strong{font-size:23px}
-.grid-form{grid-template-columns:1fr}
-.full{grid-column:auto}
-.panel{padding:15px}
-.page-head h1{font-size:22px}
+.login-box{
+ width:100%;
+ max-width:380px;
+ background:white;
+ padding:28px;
+ border-radius:18px;
+}
+.logo{
+ font-size:27px;
+ font-weight:bold;
+ color:#087b43;
+}
+.login-box h2{margin-top:25px}
+.login-box input{
+ width:100%;
+ padding:13px;
+ margin:8px 0 15px;
+ border:1px solid #ddd;
+ border-radius:9px;
+}
+.btn{
+ border:0;
+ padding:12px 18px;
+ border-radius:9px;
+ background:#087b43;
+ color:white;
+ font-weight:bold;
+}
+.login-box .btn{width:100%}
+.error{
+ color:#c62828;
+ font-size:13px;
+ margin:10px 0;
+}
+
+.layout{display:flex;min-height:100vh}
+.sidebar{
+ width:235px;
+ background:#103b29;
+ color:white;
+ padding:20px;
+ flex-shrink:0;
+}
+.brand{
+ font-size:23px;
+ font-weight:bold;
+ margin-bottom:30px;
+}
+.nav button{
+ width:100%;
+ display:block;
+ text-align:left;
+ padding:13px;
+ margin:5px 0;
+ border:0;
+ border-radius:8px;
+ color:white;
+ background:transparent;
+}
+.nav button:hover,
+.nav button.active{
+ background:#087b43;
+}
+.main{flex:1;min-width:0}
+.topbar{
+ background:white;
+ padding:18px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #ddd;
+}
+.content{padding:20px}
+.page-title{margin:0 0 20px}
+.cards{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:12px;
+ margin-bottom:20px;
+}
+.card{
+ background:white;
+ padding:18px;
+ border-radius:12px;
+ border:1px solid #e4e9e4;
+}
+.card span{font-size:13px;color:#667}
+.card strong{
+ display:block;
+ font-size:25px;
+ color:#087b43;
+ margin-top:10px;
+}
+.panel{
+ background:white;
+ padding:18px;
+ border-radius:12px;
+ margin-bottom:18px;
+ overflow-x:auto;
+}
+table{
+ width:100%;
+ border-collapse:collapse;
+ min-width:550px;
+}
+th,td{
+ padding:12px;
+ border-bottom:1px solid #eee;
+ text-align:left;
+ font-size:13px;
+}
+th{background:#edf4ed}
+.field{
+ width:100%;
+ padding:12px;
+ border:1px solid #ddd;
+ border-radius:8px;
+ margin:7px 0;
+}
+.secondary{
+ background:#e6f2e8;
+ color:#087b43;
+ border:0;
+ padding:10px 14px;
+ border-radius:8px;
+}
+.danger{
+ background:#ffeded;
+ color:#b42318;
+ border:0;
+ padding:8px 12px;
+ border-radius:7px;
+}
+@media(max-width:800px){
+ .sidebar{width:190px;padding:12px}
+ .cards{grid-template-columns:repeat(2,1fr)}
+ .content{padding:12px}
+}
+@media(max-width:550px){
+ .sidebar{width:145px}
+ .brand{font-size:17px}
+ .nav button{font-size:12px;padding:10px 5px}
+ .cards{grid-template-columns:repeat(2,1fr)}
+ .card{padding:12px}
+ .card strong{font-size:20px}
 }
 </style>
 </head>
 <body>
+ <!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login">
+ <div class="login-box">
+  <div class="logo">GAON MART</div>
+  <p>ADMIN CONTROL PANEL</p>
 
-<div id="loginScreen" class="login-wrap">
-<div class="login-card">
-<div class="logo">GAON MART</div>
-<div class="muted">ADMIN CONTROL PANEL</div>
-<h2>Admin Login</h2>
-<label>Email Address</label>
-<input id="loginEmail" class="field" type="email" autocomplete="username" placeholder="Admin email">
-<label>Password</label>
-<input id="loginPassword" class="field" type="password" autocomplete="current-password" placeholder="Password">
-<div id="loginMessage" class="message error" role="alert"></div>
-<button id="loginBtn" class="primary" style="width:100%" type="button">Login to Dashboard</button>
-</div>
+  <h2>Admin Login</h2>
+
+  <label>Email Address</label>
+  <input id="loginEmail" type="email" placeholder="Admin Email">
+
+  <label>Password</label>
+  <input id="loginPassword" type="password" placeholder="Password">
+
+  <div id="loginMessage" class="error"></div>
+
+  <button id="loginBtn" class="btn" type="button">
+   Login to Dashboard
+  </button>
+ </div>
 </div>
 
+<!-- ADMIN APP -->
 <div id="app" class="layout hidden">
-<aside id="sidebar" class="sidebar">
-<div class="brand">GAON MART<small>ADMIN PANEL</small></div>
-<div class="nav">
-<div class="nav-title">Main Menu</div>
-<button class="active" data-page="dashboard">▦ Dashboard</button>
-<button data-page="products">▣ Products</button>
-<button data-page="categories">▤ Categories</button>
-<button data-page="orders">▣ Orders</button>
-<div class="nav-title">Management</div>
-<button data-page="delivery">♧ Delivery Staff</button>
-<button data-page="customers">♙ Customers</button>
-<button data-page="reports">▥ Reports</button>
-<div class="nav-title">Account</div>
-<button id="logoutBtn">⇥ Logout</button>
-</div>
-</aside>
 
-<main class="main">
-<header class="topbar">
-<div style="display:flex;align-items:center;gap:12px">
-<button class="menu-btn" id="menuBtn">☰</button>
-<strong id="topTitle">Dashboard</strong>
-</div>
-<div class="user" id="adminEmail">Admin</div>
-</header>
+ <aside class="sidebar">
+  <div class="brand">GAON MART</div>
 
-<div class="content">
-<section id="dashboardPage">
-<div class="page-head">
-<div><h1>Dashboard</h1><div class="muted">GAON MART का पूरा बिजनेस एक जगह</div></div>
-<button class="secondary" id="refreshBtn">↻ Refresh</button>
-</div>
-<div class="cards">
-<div class="stat"><span>Total Orders</span><strong id="totalOrders">0</strong></div>
-<div class="stat"><span>Total Products</span><strong id="totalProducts">0</strong></div>
-<div class="stat"><span>Total Customers</span><strong id="totalCustomers">0</strong></div>
-<div class="stat"><span>Total Revenue</span><strong id="totalRevenue">₹0</strong></div>
-</div>
-<div class="panel"><h3>Recent Orders</h3><div id="recentOrders" class="table-wrap"><div class="empty">Loading...</div></div></div>
-<div class="panel"><h3>Low Stock Products</h3><div id="lowStock" class="table-wrap"><div class="empty">Loading...</div></div></div>
-</section>
+  <div class="nav">
+   <button class="active" data-page="dashboard">Dashboard</button>
+   <button data-page="products">Products</button>
+   <button data-page="categories">Categories</button>
+   <button data-page="orders">Orders</button>
+   <button data-page="delivery">Delivery Staff</button>
+   <button data-page="customers">Customers</button>
+   <button data-page="reports">Reports</button>
+   <button id="logoutBtn">Logout</button>
+  </div>
+ </aside>
 
-<section id="productsPage" class="hidden">
-<div class="page-head">
-<div><h1>Products</h1><div class="muted">Product और कीमत मैनेज करें</div></div>
-<button class="primary" id="addProductBtn">+ Add Product</button>
-</div>
-<div id="productFormPanel" class="panel hidden">
-<h3 id="productFormTitle">Add New Product</h3>
-<input type="hidden" id="productId">
-<div class="grid-form">
-<label>Product Name<input id="pName" placeholder="जैसे Aashirvaad Atta"></label>
-<label>Category<select id="pCategory"><option value="">Select Category</option></select></label>
-<label>Price (₹)<input id="pPrice" type="number" min="0" step="0.01"></label>
-<label>Stock Quantity<input id="pStock" type="number" min="0" value="0"></label>
-<label>Pack Quantity<input id="pPack" type="number" min="0" step="0.01" value="1"></label>
-<label>Unit<input id="pUnit" placeholder="kg, g, litre, piece"></label>
-<label class="full">Description<textarea id="pDescription"></textarea></label>
-<label class="full">Product Photo<input id="pImage" type="file" accept="image/*"></label>
-</div>
-<div id="productMessage" class="message"></div>
-<div class="actions" style="margin-top:14px">
-<button class="primary" id="saveProductBtn">Save Product</button>
-<button class="secondary" id="cancelProductBtn">Cancel</button>
-</div>
-</div>
-<div class="panel">
-<input id="productSearch" class="field" style="max-width:350px" placeholder="Search product...">
-<div id="productsTable" class="table-wrap"></div>
-</div>
-</section>
+ <main class="main">
 
-<section id="categoriesPage" class="hidden">
-<div class="page-head"><div><h1>Categories</h1><div class="muted">Product categories मैनेज करें</div></div></div>
-<div class="panel">
-<h3>Add Category</h3>
-<div class="actions">
-<input id="categoryName" class="field" style="max-width:350px;margin:0" placeholder="Category name">
-<button class="primary" id="addCategoryBtn">Add Category</button>
-</div>
-<div id="categoryMessage" class="message"></div>
-</div>
-<div class="panel"><h3>All Categories</h3><div id="categoriesTable" class="table-wrap"></div></div>
-</section>
+  <header class="topbar">
+   <strong id="topTitle">Dashboard</strong>
+   <span id="adminEmail">Admin</span>
+  </header>
 
-<section id="ordersPage" class="hidden">
-<div class="page-head"><div><h1>Orders</h1><div class="muted">Customer orders और delivery status</div></div><button class="secondary" id="ordersRefreshBtn">↻ Refresh</button></div>
-<div class="panel"><div id="ordersTable" class="table-wrap"></div></div>
-</section>
+  <div class="content">
 
-<section id="deliveryPage" class="hidden">
-<div class="page-head"><div><h1>Delivery Staff</h1><div class="muted">Registered delivery partners</div></div></div>
-<div class="panel"><div id="deliveryTable" class="table-wrap"></div></div>
-</section>
+   <!-- DASHBOARD -->
+   <section id="dashboardPage">
+    <h2 class="page-title">Dashboard</h2>
 
-<section id="customersPage" class="hidden">
-<div class="page-head"><div><h1>Customers</h1><div class="muted">Registered customer accounts</div></div></div>
-<div class="panel"><div id="customersTable" class="table-wrap"></div></div>
-</section>
+    <div class="cards">
+     <div class="card">
+      <span>Total Orders</span>
+      <strong id="totalOrders">0</strong>
+     </div>
 
-<section id="reportsPage" class="hidden">
-<div class="page-head"><div><h1>Reports</h1><div class="muted">Orders और revenue summary</div></div><button class="secondary" id="reportsRefreshBtn">↻ Refresh</button></div>
-<div class="cards">
-<div class="stat"><span>All Orders</span><strong id="reportOrders">0</strong></div>
-<div class="stat"><span>Delivered Orders</span><strong id="reportDelivered">0</strong></div>
-<div class="stat"><span>Cancelled Orders</span><strong id="reportCancelled">0</strong></div>
-<div class="stat"><span>Delivered Revenue</span><strong id="reportRevenue">₹0</strong></div>
+     <div class="card">
+      <span>Total Products</span>
+      <strong id="totalProducts">0</strong>
+     </div>
+
+     <div class="card">
+      <span>Total Customers</span>
+      <strong id="totalCustomers">0</strong>
+     </div>
+
+     <div class="card">
+      <span>Total Revenue</span>
+      <strong id="totalRevenue">₹0</strong>
+     </div>
+    </div>
+
+    <div class="panel">
+     <h3>Recent Orders</h3>
+     <div id="recentOrders">Loading...</div>
+    </div>
+
+    <div class="panel">
+     <h3>Low Stock Products</h3>
+     <div id="lowStock">Loading...</div>
+    </div>
+   </section>
+
+   <!-- PRODUCTS -->
+   <section id="productsPage" class="hidden">
+    <h2 class="page-title">Products</h2>
+
+    <button class="btn" id="addProductBtn">
+     + Add Product
+    </button>
+
+    <div id="productFormPanel" class="panel hidden">
+     <h3>Add / Edit Product</h3>
+
+     <input id="productId" type="hidden">
+
+     <input id="pName" class="field" placeholder="Product Name">
+
+     <select id="pCategory" class="field">
+      <option value="">Select Category</option>
+     </select>
+
+     <input id="pPrice" class="field" type="number" placeholder="Price">
+
+     <input id="pStock" class="field" type="number" placeholder="Stock">
+
+     <input id="pUnit" class="field" placeholder="Unit (kg, litre, piece)">
+
+     <input id="pImage" class="field" type="file" accept="image/*">
+
+     <button class="btn" id="saveProductBtn">Save Product</button>
+     <button class="secondary" id="cancelProductBtn">Cancel</button>
+
+     <div id="productMessage" class="error"></div>
+    </div>
+
+    <div class="panel">
+     <input id="productSearch" class="field" placeholder="Search Product">
+     <div id="productsTable">Loading...</div>
+    </div>
+   </section>
+
+   <!-- CATEGORIES -->
+   <section id="categoriesPage" class="hidden">
+    <h2 class="page-title">Categories</h2>
+
+    <div class="panel">
+     <input id="categoryName" class="field" placeholder="Category Name">
+     <button class="btn" id="addCategoryBtn">Add Category</button>
+     <div id="categoryMessage" class="error"></div>
+    </div>
+
+    <div class="panel">
+     <div id="categoriesTable">Loading...</div>
+    </div>
+   </section>
+
+   <!-- ORDERS -->
+   <section id="ordersPage" class="hidden">
+    <h2 class="page-title">Orders</h2>
+    <div class="panel">
+     <div id="ordersTable">Loading...</div>
+    </div>
+   </section>
+
+   <!-- DELIVERY -->
+   <section id="deliveryPage" class="hidden">
+    <h2 class="page-title">Delivery Staff</h2>
+    <div class="panel">
+     <div id="deliveryTable">Loading...</div>
+    </div>
+   </section>
+
+   <!-- CUSTOMERS -->
+   <section id="customersPage" class="hidden">
+    <h2 class="page-title">Customers</h2>
+    <div class="panel">
+     <div id="customersTable">Loading...</div>
+    </div>
+   </section>
+
+   <!-- REPORTS -->
+   <section id="reportsPage" class="hidden">
+    <h2 class="page-title">Reports</h2>
+
+    <div class="cards">
+     <div class="card">
+      <span>All Orders</span>
+      <strong id="reportOrders">0</strong>
+     </div>
+
+     <div class="card">
+      <span>Delivered</span>
+      <strong id="reportDelivered">0</strong>
+     </div>
+
+     <div class="card">
+      <span>Cancelled</span>
+      <strong id="reportCancelled">0</strong>
+     </div>
+
+     <div class="card">
+      <span>Revenue</span>
+      <strong id="reportRevenue">₹0</strong>
+     </div>
+    </div>
+
+    <div class="panel">
+     <div id="reportStatus"></div>
+    </div>
+   </section>
+
+  </div>
+ </main>
 </div>
-<div class="panel"><h3>Order Status Summary</h3><div id="reportStatus"></div></div>
-</section>
-</div>
-</main>
-</div>
-
 <script>
 "use strict";
 
+/* SUPABASE SETTINGS */
 const SUPABASE_URL="https://cdtailjvigkvtwecepqw.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkdGFpbGp2aWdrdnR3ZWNlcHF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNzMxNjgsImV4cCI6MjExMzk0OTE2OH0.-suZdk4yXtQ-53Y9EPyxIUthfHxSeg2pChH4YjujOfU";
 
-let db=null,products=[],categories=[],orders=[],customers=[],deliveryStaff=[],adminUser=null;
+const SUPABASE_KEY="sb_publishable_AbqS6as26JiMIUlYslqAfA_FUV1v_Np";
 
+let db=null;
+let products=[];
+let categories=[];
+let orders=[];
+let customers=[];
+let deliveryStaff=[];
+
+/* ELEMENT SHORTCUT */
 const el=id=>document.getElementById(id);
-const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
-const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function message(id,text,ok=false){
- const x=el(id);
- x.textContent=text;
- x.className="message "+(ok?"success":"error");
- x.style.display="block";
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN");
 }
-function hideMessage(id){el(id).style.display="none"}
 
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
+
+/* CONNECT DATABASE */
 function initDB(){
  if(db)return true;
+
  if(!window.supabase){
-  message("loginMessage","Supabase library load नहीं हुई। Internet चालू करके page refresh करें।");
+  el("loginMessage").textContent=
+  "Supabase load नहीं हुआ। Internet चालू करके Refresh करें।";
   return false;
  }
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+ db=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+ );
+
  return true;
 }
 
+/* LOGIN */
 async function login(){
+
  const btn=el("loginBtn");
- hideMessage("loginMessage");
  const email=el("loginEmail").value.trim();
  const password=el("loginPassword").value;
 
+ el("loginMessage").textContent="";
+
  if(!email||!password){
-  message("loginMessage","Email और Password दोनों भरें।");
+  el("loginMessage").textContent=
+  "Email और Password भरें।";
   return;
  }
+
  if(!initDB())return;
 
  btn.disabled=true;
  btn.textContent="Checking...";
 
  try{
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  if(!data.user)throw new Error("User account नहीं मिला।");
 
-  const {data:profile,error:pe}=await db.from("profiles")
+  const {data,error}=await db.auth.signInWithPassword({
+   email:email,
+   password:password
+  });
+
+  if(error)throw error;
+
+  const user=data.user;
+
+  if(!user){
+   throw new Error("User नहीं मिला।");
+  }
+
+  const {data:profile,error:profileError}=await db
+   .from("profiles")
    .select("id,full_name,role")
-   .eq("id",data.user.id)
+   .eq("id",user.id)
    .maybeSingle();
 
-  if(pe)throw pe;
+  if(profileError)throw profileError;
 
   if(!profile||String(profile.role).toLowerCase()!=="admin"){
    await db.auth.signOut();
-   throw new Error("इस account का role admin नहीं है। profiles table में role = admin करें।");
+   throw new Error(
+    "इस account का role admin नहीं है।"
+   );
   }
 
-  adminUser=data.user;
   el("loginScreen").classList.add("hidden");
   el("app").classList.remove("hidden");
-  el("adminEmail").textContent=profile.full_name||data.user.email||"Admin";
+
+  el("adminEmail").textContent=
+   profile.full_name||user.email||"Admin";
 
   await refreshAll();
 
- }catch(e){
-  message("loginMessage",e.message||"Login नहीं हुआ।");
+ }catch(error){
+
+  el("loginMessage").textContent=
+   error.message||"Login failed";
+
  }finally{
+
   btn.disabled=false;
   btn.textContent="Login to Dashboard";
+
  }
 }
 
+/* LOGOUT */
 async function logout(){
  if(db)await db.auth.signOut();
  location.reload();
 }
 
+/* PAGE NAVIGATION */
 function showPage(name,button){
- document.querySelectorAll(".content section").forEach(s=>s.classList.add("hidden"));
+
+ document.querySelectorAll(".content section")
+ .forEach(section=>section.classList.add("hidden"));
+
  el(name+"Page").classList.remove("hidden");
- document.querySelectorAll(".nav button[data-page]").forEach(b=>b.classList.toggle("active",b===button));
- const titles={dashboard:"Dashboard",products:"Products",categories:"Categories",orders:"Orders",delivery:"Delivery Staff",customers:"Customers",reports:"Reports"};
+
+ document.querySelectorAll(".nav button[data-page]")
+ .forEach(b=>b.classList.toggle("active",b===button));
+
+ const titles={
+  dashboard:"Dashboard",
+  products:"Products",
+  categories:"Categories",
+  orders:"Orders",
+  delivery:"Delivery Staff",
+  customers:"Customers",
+  reports:"Reports"
+ };
+
  el("topTitle").textContent=titles[name]||name;
- el("sidebar").classList.remove("open");
 
  if(name==="products")loadProducts();
  if(name==="categories")loadCategories();
@@ -309,115 +531,170 @@ function showPage(name,button){
  if(name==="reports")loadReports();
 }
 
-function toggleMenu(){el("sidebar").classList.toggle("open")}
+/* BUTTON EVENTS */
+function bindEvents(){
 
+ el("loginBtn").addEventListener("click",login);
+
+ el("loginPassword").addEventListener("keydown",e=>{
+  if(e.key==="Enter")login();
+ });
+
+ el("loginEmail").addEventListener("keydown",e=>{
+  if(e.key==="Enter")el("loginPassword").focus();
+ });
+
+ el("logoutBtn").addEventListener("click",logout);
+
+ document.querySelectorAll(".nav button[data-page]")
+ .forEach(button=>{
+  button.addEventListener("click",()=>{
+   showPage(button.dataset.page,button);
+  });
+ });
+
+ el("addProductBtn").addEventListener("click",newProduct);
+ el("saveProductBtn").addEventListener("click",saveProduct);
+ el("cancelProductBtn").addEventListener("click",closeProductForm);
+ el("productSearch").addEventListener("input",renderProducts);
+ el("addCategoryBtn").addEventListener("click",addCategory);
+
+}
+
+/* START */
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",bindEvents);
+}else{
+ bindEvents();
+}
+
+   </script>
+   <script>
+/* LOAD ALL DATA */
 async function refreshAll(){
- await Promise.allSettled([loadProducts(),loadCategories(),loadOrders(),loadCustomers(),loadDelivery()]);
+ await Promise.allSettled([
+  loadProducts(),
+  loadCategories(),
+  loadOrders(),
+  loadCustomers(),
+  loadDelivery()
+ ]);
  updateDashboard();
 }
 
+/* PRODUCTS */
 async function loadProducts(){
- const {data,error}=await db.from("products").select("*").order("id",{ascending:false});
+ const {data,error}=await db.from("products")
+ .select("*").order("id",{ascending:false});
+
  if(error){
-  el("productsTable").innerHTML='<div class="empty">Products load नहीं हुए: '+safe(error.message)+'</div>';
+  el("productsTable").textContent=error.message;
   return;
  }
+
  products=data||[];
  renderProducts();
- fillCategoryDropdown();
+ fillCategories();
  updateDashboard();
 }
 
 function renderProducts(){
- const q=(el("productSearch").value||"").toLowerCase();
- const list=products.filter(p=>(p.name||"").toLowerCase().includes(q));
+ const q=el("productSearch").value.toLowerCase();
+
+ const list=products.filter(p=>
+  String(p.name||"").toLowerCase().includes(q)
+ );
 
  if(!list.length){
-  el("productsTable").innerHTML='<div class="empty">कोई product नहीं मिला।</div>';
+  el("productsTable").innerHTML="कोई Product नहीं मिला";
   return;
  }
 
- el("productsTable").innerHTML='<table><thead><tr><th>Photo</th><th>Product</th><th>Price</th><th>Stock</th><th>Active</th><th>Action</th></tr></thead><tbody>'+
- list.map(p=>`<tr>
- <td>${p.image_url?`<img src="${safe(p.image_url)}" alt="">`:"—"}</td>
- <td><b>${safe(p.name)}</b><br><span class="muted">${safe(p.unit||"")}</span></td>
- <td>${money(p.price)}</td><td>${safe(p.stock)}</td>
- <td><span class="status">${p.is_active?"Active":"Hidden"}</span></td>
- <td><div class="actions">
- <button class="secondary small" onclick="editProduct(${Number(p.id)})">Edit</button>
- <button class="danger small" onclick="deleteProduct(${Number(p.id)})">Delete</button>
- </div></td></tr>`).join("")+'</tbody></table>';
+ el("productsTable").innerHTML=
+ `<table><tr><th>Product</th><th>Price</th><th>Stock</th><th>Action</th></tr>
+ ${list.map(p=>`
+ <tr>
+ <td>${safe(p.name)}</td>
+ <td>${money(p.price)}</td>
+ <td>${safe(p.stock)}</td>
+ <td>
+ <button class="secondary" onclick="editProduct(${Number(p.id)})">Edit</button>
+ <button class="danger" onclick="deleteProduct(${Number(p.id)})">Delete</button>
+ </td>
+ </tr>`).join("")}
+ </table>`;
 }
 
-function fillCategoryDropdown(){
- const s=el("pCategory"),old=s.value;
- s.innerHTML='<option value="">Select Category</option>'+categories.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join("");
- if(old)s.value=old;
+function fillCategories(){
+ el("pCategory").innerHTML=
+ '<option value="">Select Category</option>'+
+ categories.map(c=>
+ `<option value="${safe(c.id)}">${safe(c.name)}</option>`
+ ).join("");
 }
 
 function newProduct(){
  el("productId").value="";
- el("productFormTitle").textContent="Add New Product";
- ["pName","pPrice","pStock","pPack","pUnit","pDescription"].forEach(id=>el(id).value="");
- el("pStock").value="0";
- el("pPack").value="1";
+ el("pName").value="";
+ el("pPrice").value="";
+ el("pStock").value="";
+ el("pUnit").value="";
  el("pImage").value="";
- hideMessage("productMessage");
  el("productFormPanel").classList.remove("hidden");
 }
 
-function closeProductForm(){el("productFormPanel").classList.add("hidden")}
+function closeProductForm(){
+ el("productFormPanel").classList.add("hidden");
+}
 
 function editProduct(id){
- const p=products.find(x=>Number(x.id)===id);
+ const p=products.find(x=>String(x.id)===String(id));
  if(!p)return;
+
  el("productId").value=p.id;
- el("productFormTitle").textContent="Edit Product";
  el("pName").value=p.name||"";
- el("pCategory").value=p.category_id||"";
- el("pPrice").value=p.price??"";
- el("pStock").value=p.stock??0;
- el("pPack").value=p.pack_quantity??1;
+ el("pPrice").value=p.price||0;
+ el("pStock").value=p.stock||0;
  el("pUnit").value=p.unit||"";
- el("pDescription").value=p.description||"";
+ el("pCategory").value=p.category_id||"";
  el("pImage").value="";
- hideMessage("productMessage");
+
  el("productFormPanel").classList.remove("hidden");
- window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function saveProduct(){
- hideMessage("productMessage");
+ const id=el("productId").value;
  const name=el("pName").value.trim();
  const price=Number(el("pPrice").value);
  const stock=Number(el("pStock").value);
 
  if(!name||el("pPrice").value===""||price<0||stock<0){
-  message("productMessage","Product name, सही price और stock भरें।");
+  el("productMessage").textContent="सही जानकारी भरें";
   return;
  }
 
- const id=el("productId").value;
- const old=products.find(p=>String(p.id)===String(id));
-
  const payload={
-  name,price,stock,
-  category_id:el("pCategory").value?Number(el("pCategory").value):null,
-  pack_quantity:Number(el("pPack").value||1),
+  name,
+  price,
+  stock,
   unit:el("pUnit").value.trim(),
-  description:el("pDescription").value.trim(),
-  is_active:old?old.is_active:true
+  category_id:el("pCategory").value||null
  };
 
  const file=el("pImage").files[0];
 
  try{
   if(file){
-   const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+   const ext=file.name.split(".").pop();
    const path="product-"+Date.now()+"."+ext;
-   const {error}=await db.storage.from("products").upload(path,file,{upsert:true});
-   if(error)throw new Error("Photo upload error: "+error.message);
-   payload.image_url=db.storage.from("products").getPublicUrl(path).data.publicUrl;
+
+   const {error}=await db.storage.from("products")
+   .upload(path,file,{upsert:true});
+
+   if(error)throw error;
+
+   payload.image_url=db.storage.from("products")
+   .getPublicUrl(path).data.publicUrl;
   }
 
   const result=id
@@ -426,46 +703,175 @@ async function saveProduct(){
 
   if(result.error)throw result.error;
 
-  message("productMessage","Product save हो गया।",true);
+  alert("Product Save हो गया");
+  closeProductForm();
   await loadProducts();
-  setTimeout(closeProductForm,700);
 
  }catch(e){
-  message("productMessage",e.message||"Product save नहीं हुआ।");
+  el("productMessage").textContent=e.message;
  }
 }
 
 async function deleteProduct(id){
- if(!confirm("क्या आप यह product delete करना चाहते हैं?"))return;
- const {error}=await db.from("products").delete().eq("id",id);
- if(error){alert("Delete नहीं हुआ: "+error.message);return}
+ if(!confirm("Product Delete करें?"))return;
+
+ const {error}=await db.from("products")
+ .delete().eq("id",id);
+
+ if(error){alert(error.message);return}
  await loadProducts();
 }
 
+/* CATEGORIES */
 async function loadCategories(){
- const {data,error}=await db.from("categories").select("*").order("id");
- if(error){
-  el("categoriesTable").innerHTML='<div class="empty">Categories load नहीं हुईं: '+safe(error.message)+'</div>';
-  return;
- }
- categories=data||[];
- renderCategories();
- fillCategoryDropdown();
-}
+ const {data,error}=await db.from("categories")
+ .select("*").order("id");
 
-function renderCategories(){
- if(!categories.length){
-  el("categoriesTable").innerHTML='<div class="empty">अभी कोई category नहीं है।</div>';
+ if(error){
+  el("categoriesTable").textContent=error.message;
   return;
  }
- el("categoriesTable").innerHTML='<table><thead><tr><th>ID</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
- categories.map(c=>`<tr><td>${safe(c.id)}</td><td>${safe(c.name)}</td><td>${c.is_active===false?"Hidden":"Active"}</td>
- <td><button class="danger small" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`).join("")+
- '</tbody></table>';
+
+ categories=data||[];
+ fillCategories();
+
+ el("categoriesTable").innerHTML=
+ categories.map(c=>`
+ <p>${safe(c.name)}
+ <button class="danger" onclick="deleteCategory(${Number(c.id)})">Delete</button>
+ </p>`).join("")||"कोई Category नहीं है";
 }
 
 async function addCategory(){
  const name=el("categoryName").value.trim();
- hideMessage("categoryMessage");
- if(!name){message("categoryMessage","Category का नाम लिखें।");return}
- const {error}=aw
+ if(!name)return alert("Category नाम लिखें");
+
+ const {error}=await db.from("categories")
+ .insert({name,is_active:true});
+
+ if(error){alert(error.message);return}
+
+ el("categoryName").value="";
+ await loadCategories();
+}
+
+async function deleteCategory(id){
+ if(!confirm("Category Delete करें?"))return;
+
+ const {error}=await db.from("categories")
+ .delete().eq("id",id);
+
+ if(error){alert(error.message);return}
+ await loadCategories();
+}
+
+/* ORDERS */
+async function loadOrders(){
+ const {data,error}=await db.from("orders")
+ .select("*").order("created_at",{ascending:false});
+
+ if(error){
+  el("ordersTable").textContent=error.message;
+  return;
+ }
+
+ orders=data||[];
+
+ el("ordersTable").innerHTML=orders.length?
+ `<table><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr>
+ ${orders.map(o=>`
+ <tr>
+ <td>${safe(o.id)}</td>
+ <td>${safe(o.customer_id)}</td>
+ <td>${money(o.total_amount)}</td>
+ <td>${safe(o.status)}</td>
+ </tr>`).join("")}</table>`
+ :"अभी कोई Order नहीं है";
+
+ updateDashboard();
+}
+
+/* CUSTOMERS */
+async function loadCustomers(){
+ const {data,error}=await db.from("profiles")
+ .select("*").eq("role","customer");
+
+ if(error){
+  el("customersTable").textContent=error.message;
+  return;
+ }
+
+ customers=data||[];
+
+ el("customersTable").innerHTML=customers.length?
+ `<table><tr><th>Name</th><th>Phone</th></tr>
+ ${customers.map(c=>`
+ <tr><td>${safe(c.full_name)}</td>
+ <td>${safe(c.phone)}</td></tr>`).join("")}</table>`
+ :"कोई Customer नहीं मिला";
+
+ updateDashboard();
+}
+
+/* DELIVERY STAFF */
+async function loadDelivery(){
+ const {data,error}=await db.from("delivery_staff")
+ .select("*");
+
+ if(error){
+  el("deliveryTable").textContent=error.message;
+  return;
+ }
+
+ deliveryStaff=data||[];
+
+ el("deliveryTable").innerHTML=deliveryStaff.length?
+ `<table><tr><th>User ID</th><th>Status</th></tr>
+ ${deliveryStaff.map(d=>`
+ <tr><td>${safe(d.user_id)}</td>
+ <td>${d.is_active?"Active":"Inactive"}</td></tr>`
+ ).join("")}</table>`
+ :"कोई Delivery Staff नहीं है";
+}
+
+/* DASHBOARD */
+function updateDashboard(){
+ el("totalOrders").textContent=orders.length;
+ el("totalProducts").textContent=products.length;
+ el("totalCustomers").textContent=customers.length;
+
+ const revenue=orders
+ .filter(o=>o.status==="delivered")
+ .reduce((sum,o)=>sum+Number(o.total_amount||0),0);
+
+ el("totalRevenue").textContent=money(revenue);
+
+ el("recentOrders").textContent=
+ orders.length+" Orders उपलब्ध";
+
+ const low=products.filter(p=>Number(p.stock||0)<=5);
+
+ el("lowStock").textContent=
+ low.length+" Products का Stock कम है";
+}
+
+/* REPORTS */
+function loadReports(){
+ const delivered=orders.filter(o=>o.status==="delivered");
+ const cancelled=orders.filter(o=>o.status==="cancelled");
+
+ el("reportOrders").textContent=orders.length;
+ el("reportDelivered").textContent=delivered.length;
+ el("reportCancelled").textContent=cancelled.length;
+
+ el("reportRevenue").textContent=money(
+  delivered.reduce((s,o)=>s+Number(o.total_amount||0),0)
+ );
+
+ el("reportStatus").textContent=
+ "Total Orders: "+orders.length;
+}
+</script>
+
+</body>
+</html>
