@@ -393,3 +393,66 @@ async function renameCategory(id){
 }
 async function removeCategory(id){
  if(!confirm("Category delete करें?"))return;
+ 
+ const {error}=await db.from("categories").delete().eq("id",id);
+ if(error){alert(error.message);return}
+ await loadCategories();
+}
+
+async function loadOrders(){
+ const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
+ if(error){el("ordersTable").textContent=error.message;return}
+ orders=data||[];
+ renderOrders();
+ updateDashboard();
+}
+
+function renderOrders(){
+ el("ordersTable").innerHTML=orders.length?`<table><tr><th>Order</th><th>Amount</th><th>Status</th><th>Update</th></tr>
+ ${orders.map(o=>`<tr><td>#${o.id}</td><td>${money(o.total_amount)}</td><td>${safe(o.status)}</td><td>
+ <select id="st${o.id}">${["placed","confirmed","packed","assigned","picked_up","delivered","cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
+ <button class="primary small" onclick="updateOrder(${o.id})">Save</button></td></tr>`).join("")}</table>`:'<div class="empty">अभी कोई Order नहीं है।</div>';
+}
+
+async function updateOrder(id){
+ const {error}=await db.from("orders").update({status:el("st"+id).value}).eq("id",id);
+ if(error){alert(error.message);return}
+ await loadOrders();
+}
+
+async function loadCustomers(){
+ const {data,error}=await db.from("profiles").select("id,full_name,phone,role").eq("role","customer");
+ if(error){el("customersTable").textContent=error.message;return}
+ customers=data||[];
+ el("customersTable").innerHTML=customers.length?`<table><tr><th>Name</th><th>Phone</th></tr>${customers.map(c=>`<tr><td>${safe(c.full_name)}</td><td>${safe(c.phone)}</td></tr>`).join("")}</table>`:'<div class="empty">कोई Customer नहीं है।</div>';
+ updateDashboard();
+}
+
+async function loadDelivery(){
+ const {data,error}=await db.from("delivery_staff").select("*");
+ if(error){el("deliveryTable").textContent=error.message;return}
+ deliveryStaff=data||[];
+ el("deliveryTable").innerHTML=deliveryStaff.length?`<table><tr><th>User ID</th><th>Status</th></tr>${deliveryStaff.map(d=>`<tr><td>${safe(d.user_id)}</td><td>${d.is_active?"Active":"Inactive"}</td></tr>`).join("")}</table>`:'<div class="empty">Delivery Staff नहीं है।</div>';
+}
+
+function updateDashboard(){
+ el("totalOrders").textContent=orders.length;
+ el("totalProducts").textContent=products.length;
+ el("totalCustomers").textContent=customers.length;
+ el("totalRevenue").textContent=money(orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+Number(o.total_amount||0),0));
+ el("recentOrders").innerHTML=orders.slice(0,5).map(o=>`<p>Order #${o.id} — ${money(o.total_amount)} — ${safe(o.status)}</p>`).join("")||"अभी कोई Order नहीं";
+ el("lowStock").innerHTML=products.filter(p=>Number(p.stock)<=5).map(p=>`<p>${safe(p.name)} — Stock: ${p.stock}</p>`).join("")||"Stock ठीक है";
+}
+
+function loadReports(){
+ const delivered=orders.filter(o=>o.status==="delivered");
+ el("reportOrders").textContent=orders.length;
+ el("reportDelivered").textContent=delivered.length;
+ el("reportCancelled").textContent=orders.filter(o=>o.status==="cancelled").length;
+ el("reportRevenue").textContent=money(delivered.reduce((a,o)=>a+Number(o.total_amount||0),0));
+ el("reportStatus").textContent="Reports अपडेट हो गईं।";
+}
+</script>
+</body>
+</html>
+
