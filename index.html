@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -64,16 +63,26 @@ textarea{min-height:90px}
 
 <section id="login" class="hidden">
  <div class="panel">
-  <h2>Gmail OTP से लॉगिन करें</h2>
-  <p class="small">अपना Gmail address डालें। उस पर 6 अंकों का OTP भेजा जाएगा।</p>
-  <input id="email" type="email" placeholder="आपका Gmail address">
-  <button class="full" id="sendOtpBtn" onclick="sendEmailOTP()">OTP भेजें</button>
+  <h2>मोबाइल OTP से लॉगिन करें</h2>
+  <p class="small">अपना 10 अंकों का मोबाइल नंबर डालें।</p>
+
+  <input id="phone" type="tel" inputmode="numeric" maxlength="10"
+  placeholder="10 अंकों का मोबाइल नंबर">
+
+  <button class="full" id="sendOtpBtn" onclick="sendPhoneOTP()">OTP भेजें</button>
 
   <div id="otpArea" class="hidden">
-   <p class="small">अपने Gmail Inbox में आया 6 अंकों का OTP डालें।</p>
-   <input id="emailOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
-   <button class="full" id="verifyOtpBtn" onclick="verifyEmailOTP()">OTP Verify करें और Login करें</button>
-   <button class="full" style="background:#777" onclick="sendEmailOTP()">दोबारा OTP भेजें</button>
+   <p class="small">अपने मोबाइल नंबर के लिए निर्धारित 6 अंकों का OTP डालें।</p>
+   <input id="phoneOtp" type="text" inputmode="numeric"
+   maxlength="6" placeholder="6 अंकों का OTP">
+
+   <button class="full" id="verifyOtpBtn" onclick="verifyPhoneOTP()">
+   OTP Verify करें और Login करें
+   </button>
+
+   <button class="full" style="background:#777" onclick="sendPhoneOTP()">
+   दोबारा OTP भेजें
+   </button>
   </div>
 
   <p id="loginMsg" class="small"></p>
@@ -111,7 +120,7 @@ textarea{min-height:90px}
 <section id="account" class="hidden">
  <div class="panel">
   <h2>मेरा अकाउंट</h2>
-  <p id="userEmail"></p>
+  <p id="userPhone"></p>
   <button class="full" onclick="loadOrders();showSection('orders')">मेरे Orders देखें</button>
   <button class="full" style="background:#b3261e" onclick="logout()">Logout</button>
  </div>
@@ -154,7 +163,7 @@ function showCart(){renderCart();showSection("cart")}
 
 function showAccount(){
  if(!currentUser){showLogin();return}
- el("userEmail").textContent="Email: "+(currentUser.email||"");
+ el("userPhone").textContent="मोबाइल: "+(currentUser.phone||"");
  showSection("account");
 }
 
@@ -363,97 +372,91 @@ async function loadOrders(){
  </div>`).join("");
 }
 
-/* GMAIL OTP - ERROR DIAGNOSTIC */
+/* MOBILE OTP LOGIN */
 
-async function sendEmailOTP(){
- const email=el("email").value.trim().toLowerCase();
+function getPhone(){
+ const number=el("phone").value.replace(/\D/g,"");
+ if(!/^[6-9]\d{9}$/.test(number))return null;
+ return "+91"+number;
+}
 
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  el("loginMsg").textContent="सही Gmail address डालें";
+async function sendPhoneOTP(){
+ const phone=getPhone();
+
+ if(!phone){
+  el("loginMsg").textContent="सही 10 अंकों का भारतीय मोबाइल नंबर डालें।";
   return;
  }
 
  el("sendOtpBtn").disabled=true;
- el("loginMsg").textContent="SMTP टेस्ट हो रहा है...";
+ el("loginMsg").textContent="OTP Request भेजी जा रही है...";
 
  try{
-  const {data,error}=await db.auth.signInWithOtp({
-   email:email,
-   options:{shouldCreateUser:true}
+  const {error}=await db.auth.signInWithOtp({
+   phone:phone,
+   options:{channel:"sms",shouldCreateUser:true}
   });
 
-  el("sendOtpBtn").disabled=false;
-
   if(error){
-   const details={
-    name:error.name,
-    message:error.message,
-    status:error.status,
-    code:error.code,
-    cause:error.cause
-   };
-
-   el("loginMsg").textContent=
-    "OTP ERROR DETAILS:\n"+
-    JSON.stringify(details,null,2);
+   el("loginMsg").textContent="OTP ERROR: "+error.message;
    return;
   }
 
   el("otpArea").classList.remove("hidden");
   el("loginMsg").textContent=
-   "OTP भेजने की Request सफल हुई। Inbox और Spam देखें।";
+   "OTP Request सफल हुई। Test Number के लिए Supabase में सेट किया हुआ OTP डालें।";
 
  }catch(err){
+  el("loginMsg").textContent="ERROR: "+err.message;
+ }finally{
   el("sendOtpBtn").disabled=false;
-  el("loginMsg").textContent=
-   "NETWORK ERROR:\n"+
-   JSON.stringify({
-    name:err.name,
-    message:err.message,
-    stack:err.stack
-   },null,2);
  }
 }
 
-async function verifyEmailOTP(){
- const email=el("email").value.trim().toLowerCase();
- const token=el("emailOtp").value.trim();
+async function verifyPhoneOTP(){
+ const phone=getPhone();
+ const token=el("phoneOtp").value.trim();
 
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  el("loginMsg").textContent="पहले सही Gmail address डालें";
+ if(!phone){
+  el("loginMsg").textContent="पहले सही मोबाइल नंबर डालें।";
   return;
  }
 
  if(!/^\d{6}$/.test(token)){
-  el("loginMsg").textContent="6 अंकों का सही OTP डालें";
+  el("loginMsg").textContent="6 अंकों का OTP डालें।";
   return;
  }
 
  el("verifyOtpBtn").disabled=true;
  el("loginMsg").textContent="OTP Verify हो रहा है...";
 
- const {data,error}=await db.auth.verifyOtp({
-  email:email,
-  token:token,
-  type:"email"
- });
+ try{
+  const {data,error}=await db.auth.verifyOtp({
+   phone:phone,
+   token:token,
+   type:"sms"
+  });
 
- el("verifyOtpBtn").disabled=false;
+  if(error){
+   el("loginMsg").textContent="OTP गलत या Expired है: "+error.message;
+   return;
+  }
 
- if(error){
-  el("loginMsg").textContent="OTP गलत या Expired है: "+error.message;
-  return;
+  currentUser=data.user;
+  await afterLogin();
+
+ }catch(err){
+  el("loginMsg").textContent="ERROR: "+err.message;
+ }finally{
+  el("verifyOtpBtn").disabled=false;
  }
-
- currentUser=data.user;
- await afterLogin();
 }
 
 async function afterLogin(){
  el("loginTop").classList.add("hidden");
  el("accountTop").classList.remove("hidden");
  el("otpArea").classList.add("hidden");
- el("emailOtp").value="";
+ el("phoneOtp").value="";
  el("loginMsg").textContent="";
  showHome();
 }
