@@ -67,14 +67,12 @@ textarea{min-height:90px}
   <p class="small">अपना 10 अंकों का मोबाइल नंबर डालें।</p>
   <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="मोबाइल नंबर">
   <button class="full" id="sendOtpBtn" onclick="sendPhoneOTP()">OTP भेजें</button>
-
   <div id="otpArea" class="hidden">
    <p class="small">6 अंकों का Test OTP डालें।</p>
    <input id="phoneOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
    <button class="full" id="verifyOtpBtn" onclick="verifyPhoneOTP()">OTP Verify करें और Login करें</button>
    <button class="full" style="background:#777" onclick="sendPhoneOTP()">दोबारा OTP भेजें</button>
   </div>
-
   <p id="loginMsg" class="small"></p>
   <button class="full" style="background:#777" onclick="showHome()">वापस जाएँ</button>
  </div>
@@ -261,19 +259,66 @@ async function placeOrder(){
  el("orderMsg").textContent="आपका Order सफलतापूर्वक हो गया! Order ID: "+data;
  setTimeout(()=>{loadOrders();showSection("orders")},1500);
 }
+
+/* MY ORDERS + DELIVERY OTP */
 async function loadOrders(){
  if(!currentUser)return;
  el("orderList").innerHTML="Orders लोड हो रहे हैं...";
+
  const {data,error}=await db.from("orders")
  .select("id,status,payment_method,payment_status,total_amount,created_at")
- .eq("customer_id",currentUser.id).order("created_at",{ascending:false});
- if(error){el("orderList").innerHTML="Orders नहीं मिले: "+safe(error.message);return}
- if(!data?.length){el("orderList").innerHTML='<div class="panel">अभी कोई Order नहीं है।</div>';return}
- el("orderList").innerHTML=data.map(o=>`<div class="panel">
- <b>Order #${o.id}</b><p>कुल: ${money(o.total_amount)}</p>
- <p>स्थिति: ${safe(o.status||"Pending")}</p>
- <p>भुगतान: ${safe(o.payment_method||"COD")} / ${safe(o.payment_status||"")}</p>
- <p class="small">${new Date(o.created_at).toLocaleString("hi-IN")}</p></div>`).join("");
+ .eq("customer_id",currentUser.id)
+ .order("created_at",{ascending:false});
+
+ if(error){
+  el("orderList").innerHTML="Orders नहीं मिले: "+safe(error.message);
+  return;
+ }
+ if(!data?.length){
+  el("orderList").innerHTML='<div class="panel">अभी कोई Order नहीं है।</div>';
+  return;
+ }
+
+ const orderIds=data.map(o=>o.id);
+ const {data:otpData,error:otpError}=await db
+  .from("delivery_otps")
+  .select("order_id,otp,verified_at")
+  .in("order_id",orderIds);
+
+ const otpMap={};
+ if(!otpError && otpData){
+  otpData.forEach(x=>{otpMap[x.order_id]=x;});
+ }
+
+ el("orderList").innerHTML=data.map(o=>{
+  const otp=otpMap[o.id];
+  let otpHTML="";
+
+  if(otp && !otp.verified_at){
+   otpHTML=`
+   <div style="background:#e8f4ec;padding:13px;border-radius:10px;margin-top:12px;text-align:center">
+    <b>आपका Delivery OTP</b>
+    <div style="font-size:28px;font-weight:bold;color:#087b3b;letter-spacing:5px;margin:8px">
+     ${safe(otp.otp)}
+    </div>
+    <div class="small">डिलीवरी के समय यह OTP Delivery Partner को बताएं।</div>
+   </div>`;
+  }else if(otp && otp.verified_at){
+   otpHTML='<p style="color:#087b3b;font-weight:bold">✓ Delivery OTP Verified</p>';
+  }else{
+   otpHTML='<p class="small">Delivery OTP अभी उपलब्ध नहीं है।</p>';
+  }
+
+  return `
+  <div class="panel">
+   <b>Order #${safe(o.id)}</b>
+   <p>कुल: ${money(o.total_amount)}</p>
+   <p>स्थिति: ${safe(o.status||"Pending")}</p>
+   <p>भुगतान: ${safe(o.payment_method||"COD")} / ${safe(o.payment_status||"")}</p>
+   <p class="small">${new Date(o.created_at).toLocaleString("hi-IN")}</p>
+   ${otpHTML}
+  </div>`;
+ }).join("");
 }
 
 /* MOBILE OTP */
