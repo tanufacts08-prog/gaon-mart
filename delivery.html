@@ -7,84 +7,350 @@
 <title>GAON MART Delivery</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{margin:0;background:#f3f6f3;font-family:Arial;color:#222}
-header{background:#087b43;color:white;padding:18px}
-main{max-width:600px;margin:auto;padding:15px}
-.card{background:white;padding:15px;border-radius:12px;margin:14px 0}
-input{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}
-button{background:#087b43;color:white;border:0;border-radius:8px;padding:11px 16px;margin:5px 3px}
-.order{border-bottom:1px solid #ddd;padding:12px 0}
-.hidden{display:none}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f3;font-family:Arial,sans-serif;color:#222}
+header{background:#087b43;color:white;padding:16px;position:sticky;top:0;z-index:5}
+header h2{margin:0;font-size:23px}
+header p{margin:5px 0 0;font-size:13px}
+main{max-width:650px;margin:auto;padding:14px;padding-bottom:35px}
+.card{background:white;padding:16px;border-radius:13px;margin:13px 0;box-shadow:0 2px 7px #0000000c}
+input{width:100%;padding:13px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{background:#087b43;color:white;border:0;border-radius:8px;padding:12px 15px;margin:5px 3px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.full{width:100%;margin:8px 0}
+.blue{background:#1769aa}
+.red{background:#b3261e}
+.gray{background:#666}
+.green{color:#087b43}
+.hidden{display:none!important}
+.order{border:1px solid #e2e8e3;border-radius:12px;padding:14px;margin:13px 0}
+.order h3{margin:0 0 8px;color:#087b43}
+.small{font-size:13px;color:#666}
+.status{display:inline-block;background:#e8f4ec;color:#087b43;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eee;padding:8px 0;font-size:14px}
+.address{background:#f4f7f4;padding:11px;border-radius:8px;line-height:1.5}
+.otpbox{background:#e8f4ec;padding:12px;border-radius:10px;margin-top:12px}
+.otpbox input{text-align:center;font-size:22px;letter-spacing:7px;font-weight:bold}
+#message{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+
 <header>
-<h2>GAON MART</h2>
-<p>Delivery Partner App</p>
+ <h2>🛵 GAON MART</h2>
+ <p>Delivery Partner App</p>
 </header>
+
 <main>
+
 <div class="card" id="login">
-<h3>Delivery Login</h3>
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="loginStaff()">Login</button>
-<p id="msg"></p>
+ <h3>Delivery Partner Login</h3>
+ <p class="small">अपने Registered Email और Password से Login करें।</p>
+ <input id="email" type="email" placeholder="Email Address">
+ <input id="password" type="password" placeholder="Password">
+ <button class="full" id="loginBtn" onclick="loginStaff()">Login करें</button>
+ <p id="msg" class="small"></p>
 </div>
 
 <div id="dashboard" class="hidden">
-<h3>मेरे Orders</h3>
-<button onclick="loadOrders()">Refresh Orders</button>
-<button onclick="logout()">Logout</button>
-<div class="card" id="orders">Loading...</div>
+ <div class="card">
+  <h3>नमस्ते, Delivery Partner 👋</h3>
+  <p id="staffInfo" class="small"></p>
+  <button onclick="loadOrders()">↻ Refresh Orders</button>
+  <button class="red" onclick="logout()">Logout</button>
+ </div>
+
+ <div class="card">
+  <h3>मेरे Assigned Orders</h3>
+  <p class="small">यहाँ केवल आपके नाम पर Assign किए गए Orders दिखाई देंगे।</p>
+  <div id="orders">Orders लोड हो रहे हैं...</div>
+ </div>
 </div>
+
 </main>
 
 <script>
-const SUPABASE_URL="YAHAN_PROJECT_URL_DALO";
-const SUPABASE_KEY="YAHAN_PUBLISHABLE_KEY_DALO";
+const SUPABASE_URL="https://cdtailjvigkvtwecepqw.supabase.co";
+const SUPABASE_KEY="sb_publishable_AbqS6as26JiMIUlYslqAfA_FUV1v_Np";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+let currentUser=null;
+let staffRecord=null;
+
+function el(id){return document.getElementById(id)}
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function money(n){return "₹"+Number(n||0).toFixed(2)}
+function showDashboard(){
+ el("login").classList.add("hidden");
+ el("dashboard").classList.remove("hidden");
+}
+function showLogin(){
+ el("dashboard").classList.add("hidden");
+ el("login").classList.remove("hidden");
+}
+
+function statusHindi(s){
+ const names={
+ placed:"नया Order",
+ confirmed:"Confirmed",
+ packed:"Packed",
+ assigned:"आपको Assign हुआ",
+ picked_up:"सामान ले लिया",
+ delivered:"Delivered",
+ cancelled:"Cancelled"
+ };
+ return names[s]||s||"Unknown";
+}
+
+/* LOGIN */
 async function loginStaff(){
-const email=document.getElementById('email').value;
-const password=document.getElementById('password').value;
-const msg=document.getElementById('msg');
-msg.innerText='Checking...';
-const {data,error}=await db.auth.signInWithPassword({email,password});
-if(error){msg.innerText=error.message;return;}
-const {data:staff,error:staffError}=await db.from('delivery_staff').select('id').eq('user_id',data.user.id).single();
-if(staffError||!staff){
-await db.auth.signOut();
-msg.innerText='Delivery account नहीं मिला।';
-return;
-}
-document.getElementById('login').classList.add('hidden');
-document.getElementById('dashboard').classList.remove('hidden');
-loadOrders();
+ const email=el("email").value.trim();
+ const password=el("password").value;
+ if(!email||!password){
+  el("msg").textContent="Email और Password डालें।";
+  return;
+ }
+
+ el("loginBtn").disabled=true;
+ el("msg").textContent="Login जाँच हो रहा है...";
+
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){
+   el("msg").textContent="Login Error: "+error.message;
+   return;
+  }
+
+  currentUser=data.user;
+  await checkStaff();
+
+ }catch(err){
+  el("msg").textContent="Error: "+err.message;
+ }finally{
+  el("loginBtn").disabled=false;
+ }
 }
 
+/* CHECK DELIVERY STAFF */
+async function checkStaff(){
+ const {data,error}=await db.from("delivery_staff")
+ .select("id,user_id,is_active")
+ .eq("user_id",currentUser.id)
+ .maybeSingle();
+
+ if(error||!data||data.is_active===false){
+  await db.auth.signOut();
+  currentUser=null;
+  el("msg").textContent="Delivery account नहीं मिला या Account inactive है। Admin से संपर्क करें।";
+  return;
+ }
+
+ staffRecord=data;
+ el("staffInfo").textContent="Login: "+(currentUser.email||"Delivery Partner");
+ showDashboard();
+ await loadOrders();
+}
+
+/* LOAD ONLY ASSIGNED ORDERS */
 async function loadOrders(){
-const box=document.getElementById('orders');
-box.innerText='Orders लोड हो रहे हैं...';
-const {data,error}=await db.from('orders').select('id,status,total_amount,created_at').order('created_at',{ascending:false});
-if(error){box.innerText=error.message;return;}
-box.innerHTML='';
-if(!data.length){box.innerText='अभी कोई Order नहीं है।';return;}
-data.forEach(order=>{
-const div=document.createElement('div');
-div.className='order';
-const title=document.createElement('b');
-title.textContent='Order #'+order.id;
-const detail=document.createElement('p');
-detail.textContent='Status: '+order.status+' | Total: ₹'+order.total_amount;
-div.append(title,detail);
-box.appendChild(div);
-});
+ if(!currentUser)return;
+
+ const box=el("orders");
+ box.innerHTML="Orders लोड हो रहे हैं...";
+
+ const {data:orders,error}=await db.from("orders")
+ .select("id,customer_id,address_id,assigned_to,status,payment_method,payment_status,total_amount,created_at")
+ .eq("assigned_to",currentUser.id)
+ .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent="Orders Error: "+error.message;
+  return;
+ }
+
+ if(!orders||!orders.length){
+  box.innerHTML='<div class="small">अभी आपके नाम पर कोई Order Assign नहीं हुआ है।</div>';
+  return;
+ }
+
+ const orderIds=orders.map(o=>o.id);
+ const customerIds=[...new Set(orders.map(o=>o.customer_id).filter(Boolean))];
+ const addressIds=[...new Set(orders.map(o=>o.address_id).filter(Boolean))];
+
+ let items=[],addresses=[],profiles=[];
+
+ const itemResult=await db.from("order_items")
+ .select("id,order_id,product_name,quantity,price")
+ .in("order_id",orderIds);
+ if(!itemResult.error)items=itemResult.data||[];
+
+ if(addressIds.length){
+  const addressResult=await db.from("addresses")
+  .select("id,customer_id,full_address,latitude,longitude")
+  .in("id",addressIds);
+  if(!addressResult.error)addresses=addressResult.data||[];
+ }
+
+ if(customerIds.length){
+  const profileResult=await db.from("profiles")
+  .select("id,full_name,phone")
+  .in("id",customerIds);
+  if(!profileResult.error)profiles=profileResult.data||[];
+ }
+
+ box.innerHTML=orders.map(order=>{
+  const address=addresses.find(a=>String(a.id)===String(order.address_id));
+  const customer=profiles.find(p=>p.id===order.customer_id);
+  const orderItems=items.filter(i=>String(i.order_id)===String(order.id));
+
+  const mapLink=address&&address.latitude!=null&&address.longitude!=null
+   ? "https://www.google.com/maps?q="+encodeURIComponent(address.latitude+","+address.longitude)
+   : "";
+
+  const itemsHTML=orderItems.length
+   ? orderItems.map(i=>`
+      <div class="item">
+       <span>${safe(i.product_name)} × ${safe(i.quantity)}</span>
+       <b>${money(Number(i.price)*Number(i.quantity))}</b>
+      </div>`).join("")
+   : '<p class="small">Order Items उपलब्ध नहीं हैं।</p>';
+
+  let actionHTML="";
+
+  if(order.status==="assigned"||order.status==="packed"||order.status==="confirmed"){
+   actionHTML=`
+    <button class="full blue" onclick="markPickedUp(${Number(order.id)})">
+     सामान ले लिया – Picked Up
+    </button>`;
+  }
+  else if(order.status==="picked_up"){
+   actionHTML=`
+    <div class="otpbox">
+     <b>ग्राहक से 6 अंकों का Delivery OTP लें</b>
+     <input id="otp-${Number(order.id)}" type="text" inputmode="numeric" maxlength="6" placeholder="6 Digit OTP">
+     <button class="full" onclick="verifyOrderOTP(${Number(order.id)})">
+      OTP Verify करें और Delivered करें
+     </button>
+     <p id="otpmsg-${Number(order.id)}" class="small"></p>
+    </div>`;
+  }
+  else if(order.status==="delivered"){
+   actionHTML='<p class="green"><b>✓ Order Delivered हो चुका है।</b></p>';
+  }
+  else if(order.status==="cancelled"){
+   actionHTML='<p class="small">यह Order Cancel हो चुका है।</p>';
+  }
+
+  return `
+  <div class="order">
+   <h3>Order #${safe(order.id)}</h3>
+   <span class="status">${safe(statusHindi(order.status))}</span>
+
+   <p><b>ग्राहक:</b> ${safe(customer?.full_name||"नाम उपलब्ध नहीं")}</p>
+   <p><b>मोबाइल:</b> ${safe(customer?.phone||"उपलब्ध नहीं")}</p>
+
+   <p><b>डिलीवरी पता:</b></p>
+   <div class="address">${safe(address?.full_address||"पता उपलब्ध नहीं")}</div>
+
+   ${mapLink?`<a href="${safe(mapLink)}" target="_blank" rel="noopener">
+    <button class="full blue">📍 Google Maps में रास्ता देखें</button>
+   </a>`:
+   '<p class="small">GPS Location उपलब्ध नहीं है।</p>'}
+
+   <p><b>Order का सामान:</b></p>
+   ${itemsHTML}
+
+   <p><b>Total:</b> ${money(order.total_amount)}</p>
+   <p><b>Payment:</b> ${safe(order.payment_method||"COD")} / ${safe(order.payment_status||"")}</p>
+   <p class="small">Order Date: ${new Date(order.created_at).toLocaleString("hi-IN")}</p>
+
+   ${actionHTML}
+  </div>`;
+ }).join("");
 }
 
-async function logout(){
-await db.auth.signOut();
-location.reload();
+/* PICKED UP */
+async function markPickedUp(orderId){
+ if(!confirm("क्या आपने इस Order का सामान ले लिया है?"))return;
+
+ const {data,error}=await db.from("orders")
+ .update({status:"picked_up"})
+ .eq("id",orderId)
+ .eq("assigned_to",currentUser.id)
+ .select("id")
+ .maybeSingle();
+
+ if(error){
+  alert("Status Update Error: "+error.message);
+  return;
+ }
+ if(!data){
+  alert("Order Update नहीं हुआ। Permission या Assignment जाँचें।");
+  return;
+ }
+
+ alert("Order Picked Up हो गया। अब ग्राहक से Delivery OTP लें।");
+ await loadOrders();
 }
+
+/* VERIFY CUSTOMER OTP */
+async function verifyOrderOTP(orderId){
+ const otpInput=el("otp-"+orderId);
+ const msg=el("otpmsg-"+orderId);
+ const otp=otpInput.value.trim();
+
+ if(!/^\d{6}$/.test(otp)){
+  msg.textContent="सही 6 अंकों का OTP डालें।";
+  return;
+ }
+
+ msg.textContent="OTP Verify हो रहा है...";
+
+ const {data,error}=await db.rpc("verify_delivery_otp",{
+  p_order_id:orderId,
+  p_otp:otp
+ });
+
+ if(error){
+  msg.textContent="Verification Error: "+error.message;
+  return;
+ }
+
+ if(data!==true){
+  msg.textContent="गलत OTP है या Order आपके नाम पर Assign नहीं है।";
+  return;
+ }
+
+ alert("OTP सही है। Order Delivered हो गया! ✓");
+ await loadOrders();
+}
+
+/* LOGOUT */
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ staffRecord=null;
+ showLogin();
+ el("email").value="";
+ el("password").value="";
+ el("msg").textContent="Logout सफल हुआ।";
+}
+
+/* AUTO SESSION CHECK */
+async function init(){
+ const {data,error}=await db.auth.getSession();
+ if(error)return;
+
+ if(data?.session){
+  currentUser=data.session.user;
+  await checkStaff();
+ }
+}
+init();
 </script>
 </body>
 </html>
