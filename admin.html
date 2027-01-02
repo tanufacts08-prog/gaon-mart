@@ -38,7 +38,7 @@
  <label>Email Address</label><input id="loginEmail" class="field" type="email" autocomplete="username" placeholder="Admin email">
  <label>Password</label><input id="loginPassword" class="field" type="password" autocomplete="current-password" placeholder="Password">
  <div id="loginMessage" class="message error" role="alert"></div>
- <button id="loginBtn" class="primary" style="width:100%" type="button">Login to Dashboard</button>
+ <button id="loginBtn" class="primary" style="width:100%" type="button" onclick="window.gaonAdminLogin && window.gaonAdminLogin()">Login to Dashboard</button>
 </div></div>
 <div id="app" class="layout hidden">
 <aside id="sidebar" class="sidebar"><div class="brand">GAON MART<small>ADMIN PANEL</small></div><div class="nav">
@@ -93,6 +93,7 @@ async function login(){
  }catch(e){message("loginMessage",e.message||"Login नहीं हुआ।")}
  finally{btn.disabled=false;btn.textContent="Login to Dashboard"}
 }
+window.gaonAdminLogin=login;
 async function logout(){if(db)await db.auth.signOut();location.reload()}
 function showPage(name,button){document.querySelectorAll(".content section").forEach(s=>s.classList.add("hidden"));el(name+"Page").classList.remove("hidden");document.querySelectorAll(".nav button[data-page]").forEach(b=>b.classList.toggle("active",b===button));const titles={dashboard:"Dashboard",products:"Products",categories:"Categories",orders:"Orders",delivery:"Delivery Staff",customers:"Customers",reports:"Reports"};el("topTitle").textContent=titles[name]||name;el("sidebar").classList.remove("open");if(name==="products")loadProducts();if(name==="categories")loadCategories();if(name==="orders")loadOrders();if(name==="delivery")loadDelivery();if(name==="customers")loadCustomers();if(name==="reports")loadReports()}
 function toggleMenu(){el("sidebar").classList.toggle("open")}
@@ -109,4 +110,4 @@ async function loadCategories(){const {data,error}=await db.from("categories").s
 function renderCategories(){if(!categories.length){el("categoriesTable").innerHTML='<div class="empty">अभी कोई category नहीं है।</div>';return}el("categoriesTable").innerHTML='<table><thead><tr><th>ID</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>'+categories.map(c=>`<tr><td>${safe(c.id)}</td><td>${safe(c.name)}</td><td>${c.is_active===false?"Hidden":"Active"}</td><td><button class="danger small" onclick="deleteCategory(${Number(c.id)})">Delete</button></td></tr>`).join("")+'</tbody></table>'}
 async function addCategory(){const name=el("categoryName").value.trim();hideMessage("categoryMessage");if(!name){message("categoryMessage","Category का नाम लिखें।");return}const {error}=await db.from("categories").insert({name,is_active:true});if(error){message("categoryMessage",error.message);return}el("categoryName").value="";message("categoryMessage","Category add हो गई।",true);await loadCategories()}
 async function deleteCategory(id){if(!confirm("Category delete करें?"))return;const {error}=await db.from("categories").delete().eq("id",id);if(error){alert(error.message);return}await loadCategories()}
-async function loadOrders(){const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(200);if(error){el("ordersTable").innerHTML='<div class="empty">Orders load नहीं ह
+async function loadOrders(){const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false})
