@@ -67,12 +67,14 @@ textarea{min-height:90px}
   <p class="small">अपना 10 अंकों का मोबाइल नंबर डालें।</p>
   <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="मोबाइल नंबर">
   <button class="full" id="sendOtpBtn" onclick="sendPhoneOTP()">OTP भेजें</button>
+
   <div id="otpArea" class="hidden">
    <p class="small">6 अंकों का Test OTP डालें।</p>
    <input id="phoneOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6 अंकों का OTP">
    <button class="full" id="verifyOtpBtn" onclick="verifyPhoneOTP()">OTP Verify करें और Login करें</button>
    <button class="full" style="background:#777" onclick="sendPhoneOTP()">दोबारा OTP भेजें</button>
   </div>
+
   <p id="loginMsg" class="small"></p>
   <button class="full" style="background:#777" onclick="showHome()">वापस जाएँ</button>
  </div>
@@ -89,9 +91,15 @@ textarea{min-height:90px}
  <h2>डिलीवरी पता</h2>
  <div class="panel">
   <textarea id="address" placeholder="गाँव, पोस्ट, थाना, जिला और पूरा पता लिखें"></textarea>
+
+  <button class="full" type="button" style="background:#145da0" onclick="getCurrentLocation()">📍 मेरी Current Location लो</button>
+
+  <p id="locationMsg" class="small">GPS location लेने के लिए बटन दबाएँ और अनुमति दें।</p>
+
   <button class="full" onclick="saveAddress()">पता सेव करें</button>
   <p id="addressMsg" class="small"></p>
  </div>
+
  <div class="panel">
   <h3>भुगतान का तरीका</h3>
   <p>Cash on Delivery (डिलीवरी पर भुगतान)</p>
@@ -129,12 +137,14 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let allProducts=[],allCategories=[],selectedCategory="all";
 let cart={},currentUser=null,savedAddressId=null;
+let currentLatitude=null,currentLongitude=null;
 
 function el(id){return document.getElementById(id)}
 function money(n){return "₹"+Number(n||0).toFixed(2)}
 function safe(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 function showSection(id){
  ["home","login","cart","checkout","orders","account"].forEach(x=>el(x).classList.add("hidden"));
  el(id).classList.remove("hidden");
@@ -153,30 +163,41 @@ function openOrders(){
  if(!currentUser){showLogin();return}
  loadOrders();showSection("orders");
 }
+
 function chooseCategory(id,btn){
  selectedCategory=id;
  document.querySelectorAll("#categories button").forEach(b=>b.classList.remove("active"));
- btn.classList.add("active");renderProducts();
+ btn.classList.add("active");
+ renderProducts();
 }
 
 async function loadProducts(){
  el("products").innerHTML="सामान लोड हो रहा है...";
+
  const {data:cats,error:catErr}=await db.from("categories")
  .select("id,name").eq("is_active",true).order("name");
+
  if(!catErr&&cats){
   allCategories=cats;
   el("categories").innerHTML='<button class="active" onclick="chooseCategory(\'all\',this)">सभी</button>';
   cats.forEach(c=>{
    const b=document.createElement("button");
-   b.textContent=c.name;b.onclick=()=>chooseCategory(String(c.id),b);
+   b.textContent=c.name;
+   b.onclick=()=>chooseCategory(String(c.id),b);
    el("categories").appendChild(b);
   });
  }
+
  const {data,error}=await db.from("products")
  .select("id,name,description,price,image_url,stock,category_id,pack_quantity,unit")
  .eq("is_active",true).order("name");
- if(error){el("products").innerHTML="सामान लोड नहीं हुआ: "+safe(error.message);return}
- allProducts=data||[];renderProducts();
+
+ if(error){
+  el("products").innerHTML="सामान लोड नहीं हुआ: "+safe(error.message);
+  return;
+ }
+ allProducts=data||[];
+ renderProducts();
 }
 
 function renderProducts(){
@@ -184,10 +205,17 @@ function renderProducts(){
  const list=allProducts.filter(p=>
  (selectedCategory==="all"||String(p.category_id)===selectedCategory)&&
  String(p.name||"").toLowerCase().includes(q));
- if(!list.length){el("products").innerHTML='<div class="panel">अभी कोई सामान उपलब्ध नहीं है।</div>';return}
+
+ if(!list.length){
+  el("products").innerHTML='<div class="panel">अभी कोई सामान उपलब्ध नहीं है।</div>';
+  return;
+ }
+
  el("products").innerHTML=list.map(p=>{
-  const img=p.image_url?`<img src="${safe(p.image_url)}" alt="${safe(p.name)}" onerror="this.style.display='none'">`:
+  const img=p.image_url?
+  `<img src="${safe(p.image_url)}" alt="${safe(p.name)}" onerror="this.style.display='none'">`:
   '<div style="height:130px;display:grid;place-items:center;background:#fafafa">📦</div>';
+
   return `<div class="product">${img}
   <div class="name">${safe(p.name)}</div>
   <div class="small">${safe(p.pack_quantity||1)} ${safe(p.unit||"PCS")}</div>
@@ -197,15 +225,29 @@ function renderProducts(){
   </div>`;
  }).join("");
 }
+
 function addCart(id){
- const p=allProducts.find(x=>Number(x.id)===id);if(!p)return;
- if((cart[id]?.qty||0)>=Number(p.stock)){alert("इतना स्टॉक उपलब्ध नहीं है");return}
- cart[id]={product:p,qty:(cart[id]?.qty||0)+1};updateCount();
+ const p=allProducts.find(x=>Number(x.id)===id);
+ if(!p)return;
+ if((cart[id]?.qty||0)>=Number(p.stock)){
+  alert("इतना स्टॉक उपलब्ध नहीं है");
+  return;
+ }
+ cart[id]={product:p,qty:(cart[id]?.qty||0)+1};
+ updateCount();
 }
-function updateCount(){el("cartCount").textContent=Object.values(cart).reduce((s,x)=>s+x.qty,0)}
+
+function updateCount(){
+ el("cartCount").textContent=Object.values(cart).reduce((s,x)=>s+x.qty,0);
+}
+
 function renderCart(){
  const rows=Object.values(cart);
- if(!rows.length){el("cartItems").innerHTML="आपका Cart खाली है";el("cartTotal").textContent="कुल: ₹0";return}
+ if(!rows.length){
+  el("cartItems").innerHTML="आपका Cart खाली है";
+  el("cartTotal").textContent="कुल: ₹0";
+  return;
+ }
  let total=0;
  el("cartItems").innerHTML=rows.map(x=>{
   total+=Number(x.product.price)*x.qty;
@@ -215,54 +257,163 @@ function renderCart(){
  }).join("");
  el("cartTotal").textContent="कुल: "+money(total);
 }
+
 function changeQty(id,d){
- const x=cart[id];if(!x)return;const n=x.qty+d;
+ const x=cart[id];
+ if(!x)return;
+ const n=x.qty+d;
  if(n<=0)delete cart[id];
- else if(n>Number(x.product.stock)){alert("स्टॉक उपलब्ध नहीं है");return}
- else x.qty=n;
- updateCount();renderCart();
+ else if(n>Number(x.product.stock)){
+  alert("स्टॉक उपलब्ध नहीं है");
+  return;
+ }else x.qty=n;
+ updateCount();
+ renderCart();
 }
+
 function checkout(){
- if(!Object.keys(cart).length){alert("पहले सामान Cart में जोड़ें");return}
+ if(!Object.keys(cart).length){
+  alert("पहले सामान Cart में जोड़ें");
+  return;
+ }
  if(!currentUser){showLogin();return}
- showSection("checkout");loadAddress();
+ showSection("checkout");
+ loadAddress();
 }
+
+/* SAVED ADDRESS */
 async function loadAddress(){
  const {data,error}=await db.from("addresses").select("*")
- .eq("customer_id",currentUser.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
- if(error){el("addressMsg").textContent="पता लोड नहीं हुआ: "+error.message;return}
- if(data){savedAddressId=data.id;el("address").value=data.full_address||""}
+ .eq("customer_id",currentUser.id)
+ .order("created_at",{ascending:false})
+ .limit(1).maybeSingle();
+
+ if(error){
+  el("addressMsg").textContent="पता लोड नहीं हुआ: "+error.message;
+  return;
+ }
+
+ if(data){
+  savedAddressId=data.id;
+  el("address").value=data.full_address||"";
+  currentLatitude=data.latitude??null;
+  currentLongitude=data.longitude??null;
+
+  if(currentLatitude!==null&&currentLongitude!==null){
+   el("locationMsg").textContent="Saved GPS location उपलब्ध है।";
+  }
+ }
 }
+
+/* CURRENT GPS LOCATION */
+function getCurrentLocation(){
+ if(!navigator.geolocation){
+  el("locationMsg").textContent="इस Browser में GPS location उपलब्ध नहीं है।";
+  return;
+ }
+
+ el("locationMsg").textContent="आपकी location ली जा रही है... कृपया GPS अनुमति दें।";
+
+ navigator.geolocation.getCurrentPosition(position=>{
+  currentLatitude=position.coords.latitude;
+  currentLongitude=position.coords.longitude;
+
+  el("locationMsg").innerHTML=
+  "<span style=\"color:#087b3b;font-weight:bold\">✓ Current location मिल गई।</span> "+
+  "<a target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps?q="+currentLatitude+","+currentLongitude+"\">Map पर देखें</a>";
+
+ },error=>{
+  let msg="Location नहीं मिली।";
+  if(error.code===1)msg="Location permission बंद है। Browser settings में Location अनुमति दें।";
+  else if(error.code===2)msg="GPS location उपलब्ध नहीं है। GPS चालू करके फिर कोशिश करें।";
+  else if(error.code===3)msg="Location लेने में समय लगा। फिर कोशिश करें।";
+  el("locationMsg").textContent=msg;
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+
+/* SAVE ADDRESS AND GPS */
 async function saveAddress(){
  if(!currentUser){showLogin();return}
+
  const address=el("address").value.trim();
- if(!address){el("addressMsg").textContent="पूरा पता लिखें";return}
- let result;
- if(savedAddressId){
-  result=await db.from("addresses").update({full_address:address})
-  .eq("id",savedAddressId).eq("customer_id",currentUser.id).select("id").single();
- }else{
-  result=await db.from("addresses").insert({customer_id:currentUser.id,full_address:address}).select("id").single();
+ if(!address){
+  el("addressMsg").textContent="पूरा पता लिखें";
+  return;
  }
- if(result.error){el("addressMsg").textContent="पता सेव नहीं हुआ: "+result.error.message;return}
- savedAddressId=result.data.id;el("addressMsg").textContent="पता सेव हो गया ✓";
+
+ const addressData={
+  full_address:address,
+  latitude:currentLatitude,
+  longitude:currentLongitude
+ };
+
+ let result;
+
+ if(savedAddressId){
+  result=await db.from("addresses").update(addressData)
+  .eq("id",savedAddressId)
+  .eq("customer_id",currentUser.id)
+  .select("id").single();
+ }else{
+  result=await db.from("addresses").insert({
+   customer_id:currentUser.id,
+   ...addressData
+  }).select("id").single();
+ }
+
+ if(result.error){
+  el("addressMsg").textContent="पता सेव नहीं हुआ: "+result.error.message;
+  return;
+ }
+
+ savedAddressId=result.data.id;
+ el("addressMsg").textContent="पता और location सेव हो गई ✓";
 }
+
+/* PLACE ORDER */
 async function placeOrder(){
  if(!currentUser){showLogin();return}
- if(!savedAddressId){el("orderMsg").textContent="पहले पता सेव करें";return}
- const items=Object.values(cart).map(x=>({product_id:x.product.id,quantity:x.qty}));
- if(!items.length){el("orderMsg").textContent="Cart खाली है";return}
+ if(!savedAddressId){
+  el("orderMsg").textContent="पहले पता सेव करें";
+  return;
+ }
+
+ const items=Object.values(cart).map(x=>({
+  product_id:x.product.id,
+  quantity:x.qty
+ }));
+
+ if(!items.length){
+  el("orderMsg").textContent="Cart खाली है";
+  return;
+ }
+
  el("orderMsg").textContent="Order भेजा जा रहा है...";
- const {data,error}=await db.rpc("place_customer_order",{p_address_id:savedAddressId,p_items:items});
- if(error){el("orderMsg").textContent="Order नहीं हुआ: "+error.message;return}
- cart={};updateCount();
+
+ const {data,error}=await db.rpc("place_customer_order",{
+  p_address_id:savedAddressId,
+  p_items:items
+ });
+
+ if(error){
+  el("orderMsg").textContent="Order नहीं हुआ: "+error.message;
+  return;
+ }
+
+ cart={};
+ updateCount();
  el("orderMsg").textContent="आपका Order सफलतापूर्वक हो गया! Order ID: "+data;
- setTimeout(()=>{loadOrders();showSection("orders")},1500);
+
+ setTimeout(()=>{
+  loadOrders();
+  showSection("orders");
+ },1500);
 }
 
 /* MY ORDERS + DELIVERY OTP */
 async function loadOrders(){
  if(!currentUser)return;
+
  el("orderList").innerHTML="Orders लोड हो रहे हैं...";
 
  const {data,error}=await db.from("orders")
@@ -274,27 +425,29 @@ async function loadOrders(){
   el("orderList").innerHTML="Orders नहीं मिले: "+safe(error.message);
   return;
  }
+
  if(!data?.length){
   el("orderList").innerHTML='<div class="panel">अभी कोई Order नहीं है।</div>';
   return;
  }
 
  const orderIds=data.map(o=>o.id);
- const {data:otpData,error:otpError}=await db
-  .from("delivery_otps")
-  .select("order_id,otp,verified_at")
-  .in("order_id",orderIds);
+
+ const {data:otpData,error:otpError}=await db.from("delivery_otps")
+ .select("order_id,otp,verified_at")
+ .in("order_id",orderIds);
 
  const otpMap={};
- if(!otpError && otpData){
-  otpData.forEach(x=>{otpMap[x.order_id]=x;});
+
+ if(!otpError&&otpData){
+  otpData.forEach(x=>{otpMap[x.order_id]=x});
  }
 
  el("orderList").innerHTML=data.map(o=>{
   const otp=otpMap[o.id];
   let otpHTML="";
 
-  if(otp && !otp.verified_at){
+  if(otp&&!otp.verified_at){
    otpHTML=`
    <div style="background:#e8f4ec;padding:13px;border-radius:10px;margin-top:12px;text-align:center">
     <b>आपका Delivery OTP</b>
@@ -303,9 +456,11 @@ async function loadOrders(){
     </div>
     <div class="small">डिलीवरी के समय यह OTP Delivery Partner को बताएं।</div>
    </div>`;
-  }else if(otp && otp.verified_at){
+  }
+  else if(otp&&otp.verified_at){
    otpHTML='<p style="color:#087b3b;font-weight:bold">✓ Delivery OTP Verified</p>';
-  }else{
+  }
+  else{
    otpHTML='<p class="small">Delivery OTP अभी उपलब्ध नहीं है।</p>';
   }
 
@@ -321,72 +476,127 @@ async function loadOrders(){
  }).join("");
 }
 
-/* MOBILE OTP */
+/* MOBILE OTP LOGIN */
 function getPhone(){
  const n=el("phone").value.replace(/\D/g,"");
  return /^[6-9]\d{9}$/.test(n)?"+91"+n:null;
 }
+
 async function sendPhoneOTP(){
  const phone=getPhone();
- if(!phone){el("loginMsg").textContent="सही 10 अंकों का मोबाइल नंबर डालें।";return}
+ if(!phone){
+  el("loginMsg").textContent="सही 10 अंकों का मोबाइल नंबर डालें।";
+  return;
+ }
+
  el("sendOtpBtn").disabled=true;
  el("loginMsg").textContent="OTP Request भेजी जा रही है...";
+
  try{
   const {error}=await db.auth.signInWithOtp({
    phone:phone,
    options:{channel:"sms",shouldCreateUser:true}
   });
-  if(error){el("loginMsg").textContent="OTP ERROR: "+error.message;return}
+
+  if(error){
+   el("loginMsg").textContent="OTP ERROR: "+error.message;
+   return;
+  }
+
   el("otpArea").classList.remove("hidden");
   el("loginMsg").textContent="OTP Request सफल हुई। Supabase में सेट किया हुआ Test OTP डालें।";
+
  }catch(err){
   el("loginMsg").textContent="ERROR: "+err.message;
- }finally{el("sendOtpBtn").disabled=false}
+ }finally{
+  el("sendOtpBtn").disabled=false;
+ }
 }
+
 async function verifyPhoneOTP(){
- const phone=getPhone(),token=el("phoneOtp").value.trim();
- if(!phone){el("loginMsg").textContent="पहले सही मोबाइल नंबर डालें।";return}
- if(!/^\d{6}$/.test(token)){el("loginMsg").textContent="6 अंकों का OTP डालें।";return}
+ const phone=getPhone();
+ const token=el("phoneOtp").value.trim();
+
+ if(!phone){
+  el("loginMsg").textContent="पहले सही मोबाइल नंबर डालें।";
+  return;
+ }
+ if(!/^\d{6}$/.test(token)){
+  el("loginMsg").textContent="6 अंकों का OTP डालें।";
+  return;
+ }
+
  el("verifyOtpBtn").disabled=true;
  el("loginMsg").textContent="OTP Verify हो रहा है...";
+
  try{
-  const {data,error}=await db.auth.verifyOtp({phone,token,type:"sms"});
-  if(error){el("loginMsg").textContent="OTP गलत या Expired है: "+error.message;return}
-  currentUser=data.user;await afterLogin();
+  const {data,error}=await db.auth.verifyOtp({
+   phone,token,type:"sms"
+  });
+
+  if(error){
+   el("loginMsg").textContent="OTP गलत या Expired है: "+error.message;
+   return;
+  }
+
+  currentUser=data.user;
+  await afterLogin();
+
  }catch(err){
   el("loginMsg").textContent="ERROR: "+err.message;
- }finally{el("verifyOtpBtn").disabled=false}
+ }finally{
+  el("verifyOtpBtn").disabled=false;
+ }
 }
+
 async function afterLogin(){
  el("loginTop").classList.add("hidden");
  el("accountTop").classList.remove("hidden");
  el("otpArea").classList.add("hidden");
- el("phoneOtp").value="";el("loginMsg").textContent="";
+ el("phoneOtp").value="";
+ el("loginMsg").textContent="";
  showHome();
 }
+
 async function logout(){
- await db.auth.signOut();currentUser=null;savedAddressId=null;
+ await db.auth.signOut();
+ currentUser=null;
+ savedAddressId=null;
+ currentLatitude=null;
+ currentLongitude=null;
+
  el("accountTop").classList.add("hidden");
  el("loginTop").classList.remove("hidden");
- alert("Logout हो गया");showHome();
+
+ alert("Logout हो गया");
+ showHome();
 }
+
 async function init(){
  try{
   const {data,error}=await db.auth.getSession();
+
   if(error)console.error("Session Error:",error);
+
   if(data?.session){
    currentUser=data.session.user;
    el("loginTop").classList.add("hidden");
    el("accountTop").classList.remove("hidden");
   }
+
   db.auth.onAuthStateChange((_event,session)=>{
    currentUser=session?.user||null;
    el("loginTop").classList.toggle("hidden",!!currentUser);
    el("accountTop").classList.toggle("hidden",!currentUser);
   });
+
   await loadProducts();
- }catch(err){el("products").textContent="App Error: "+err.message}
+
+ }catch(err){
+  el("products").textContent="App Error: "+err.message;
+ }
 }
+
 init();
 </script>
 </body>
