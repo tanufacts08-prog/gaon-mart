@@ -532,7 +532,46 @@ function showPage(name,button){
 }
 
 /* BUTTON EVENTS */
-function bindEvents(){
+function bindEvents(){ /* START */
+window.addEventListener("load", function () {
+  const loginBtn = document.getElementById("loginBtn");
+
+  if (!loginBtn) {
+    alert("Login button HTML में नहीं मिला!");
+    return;
+  }
+
+  loginBtn.onclick = function (event) {
+    event.preventDefault();
+    login();
+  };
+
+  const password = document.getElementById("loginPassword");
+
+  if (password) {
+    password.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") login();
+    });
+  }
+
+  const email = document.getElementById("loginEmail");
+
+  if (email) {
+    email.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && password) password.focus();
+    });
+  }
+
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) logoutBtn.onclick = logout;
+
+  document.querySelectorAll(".nav button[data-page]")
+    .forEach(function (button) {
+      button.onclick = function () {
+        showPage(button.dataset.page, button);
+      };
+    });
+});
 
  el("loginBtn").addEventListener("click",login);
 
