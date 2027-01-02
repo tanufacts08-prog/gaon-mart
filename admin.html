@@ -7,59 +7,63 @@
 <title>GAON MART Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{--forest:#103b2a;--green:#087b3b;--lime:#b8df75;--cream:#f3f5e9;--ink:#183126;--muted:#718078;--line:#e1e9dc}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#17221b}
+body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:var(--ink)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#063d25,#0b8a4b)}
-.login-card{background:white;width:100%;max-width:390px;padding:30px;border-radius:18px;box-shadow:0 15px 45px #0003}
-.logo{font-size:27px;font-weight:900;color:#087b3b}
-.login-card h2{margin:8px 0 22px}
-.field{width:100%;padding:12px;border:1px solid #d9e2dc;border-radius:9px;margin:7px 0 14px;background:#fff}
-.primary{background:#087b3b;color:white;border:0;border-radius:9px;padding:12px 17px;font-weight:700}
-.primary:hover{background:#05632f}
-.secondary{background:#e8f4ec;color:#087b3b;border:0;border-radius:8px;padding:10px 13px;font-weight:700}
-.danger{background:#ffe9e9;color:#c62828;border:0;border-radius:8px;padding:9px 12px}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 85% 15%,#2b8953 0,transparent 32%),linear-gradient(135deg,#09291d,#145b39 60%,#0b3c28)}
+.login-card{background:#fffdf7;width:100%;max-width:410px;padding:32px;border-radius:22px;box-shadow:0 22px 60px #001b1180;border:1px solid #ffffff70}
+.logo{font-size:29px;font-weight:900;color:var(--green)}
+.login-card h2{margin:10px 0 22px;color:var(--forest)}
+.field{width:100%;padding:13px;border:1px solid #d6e2d5;border-radius:10px;margin:7px 0 14px;background:#f7f9f1;color:var(--ink);outline:none}
+.field:focus,.grid-form input:focus,.grid-form select:focus,.grid-form textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #087b3b18}
+.primary{background:linear-gradient(135deg,#087b3b,#159653);color:white;border:0;border-radius:10px;padding:12px 17px;font-weight:700;box-shadow:0 4px 10px #087b3b25}
+.primary:hover{filter:brightness(.94)}
+.secondary{background:#e5f0d9;color:#175c35;border:1px solid #d5e7c8;border-radius:9px;padding:10px 13px;font-weight:700}
+.danger{background:#ffeded;color:#b42318;border:1px solid #f6d5d5;border-radius:9px;padding:9px 12px}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:245px;background:#092d1d;color:white;padding:22px 15px;flex-shrink:0}
-.brand{font-size:23px;font-weight:900;padding:5px 10px 25px}
-.brand small{display:block;color:#9ed6b4;font-size:11px;letter-spacing:2px;margin-top:4px}
-.nav-title{font-size:11px;color:#91b8a0;padding:13px 12px 7px;text-transform:uppercase}
-.nav button{width:100%;text-align:left;padding:12px;border:0;background:transparent;color:#d9e9df;border-radius:9px;margin:2px 0}
-.nav button:hover,.nav button.active{background:#155b38;color:white}
+.sidebar{width:250px;background:linear-gradient(180deg,#0b3021,#123f2b 65%,#0b2c1e);color:white;padding:22px 15px;flex-shrink:0;box-shadow:5px 0 22px #143b2412}
+.brand{font-size:24px;font-weight:900;padding:5px 10px 25px;color:#fff}
+.brand small{display:block;color:#b8df75;font-size:11px;letter-spacing:2px;margin-top:5px}
+.nav-title{font-size:10px;color:#9bbba5;padding:15px 12px 7px;text-transform:uppercase;letter-spacing:1.4px}
+.nav button{width:100%;text-align:left;padding:12px 13px;border:0;background:transparent;color:#e0eee3;border-radius:10px;margin:3px 0;transition:.2s}
+.nav button:hover,.nav button.active{background:#236342;color:#fff;box-shadow:inset 3px 0 var(--lime)}
 .main{flex:1;min-width:0}
-.topbar{height:68px;background:white;border-bottom:1px solid #e8ece9;display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:5}
-.topbar strong{font-size:18px}
-.user{font-size:13px;color:#64736a}
+.topbar{height:70px;background:#fffdf7;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #233d2710}
+.topbar strong{font-size:18px;color:var(--forest)}
+.user{font-size:13px;color:#607267;background:#edf3e7;padding:9px 13px;border-radius:20px}
 .content{padding:25px;max-width:1500px;margin:auto}
 .page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.page-head h1{font-size:24px;margin:0}
-.muted{color:#77847b;font-size:13px}
+.page-head h1{font-size:25px;margin:0;color:var(--forest)}
+.muted{color:var(--muted);font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
-.stat{background:white;border:1px solid #e8eee9;border-radius:14px;padding:19px}
-.stat span{font-size:13px;color:#718078}
-.stat strong{display:block;font-size:27px;margin-top:10px;color:#087b3b}
-.panel{background:white;border:1px solid #e7ece8;border-radius:14px;padding:19px;margin-bottom:18px}
-.panel h3{margin:0 0 15px;font-size:17px}
-.table-wrap{overflow-x:auto}
+.stat{position:relative;overflow:hidden;background:linear-gradient(145deg,#fffef9,#edf4e5);border:1px solid #dce8d4;border-radius:16px;padding:20px;box-shadow:0 7px 18px #284b2510}
+.stat:after{content:"";position:absolute;width:65px;height:65px;border-radius:50%;right:-20px;top:-20px;background:#b8df7533}
+.stat span{font-size:13px;color:#65776a}
+.stat strong{display:block;font-size:28px;margin-top:10px;color:var(--green)}
+.panel{background:#fffdf8;border:1px solid #e1e9dc;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 6px 18px #284b250b}
+.panel h3{margin:0 0 15px;font-size:17px;color:var(--forest)}
+.table-wrap{overflow-x:auto;border-radius:10px}
 table{border-collapse:collapse;width:100%;min-width:650px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf0ed;font-size:13px}
-th{color:#68766d;background:#f8faf8;font-weight:700}
-td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee}
-.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f4ec;color:#087b3b;font-size:11px;font-weight:700}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e9eee5;font-size:13px}
+th{color:#46604e;background:#edf3e6;font-weight:700}
+tbody tr:hover{background:#f7f9f1}
+td img{width:45px;height:45px;object-fit:cover;border-radius:9px;background:#eee}
+.status{display:inline-block;padding:5px 10px;border-radius:20px;background:#e2f1d9;color:#176239;font-size:11px;font-weight:700}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .small{padding:7px 10px;font-size:12px}
 .grid-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.grid-form label{font-size:12px;color:#68766d}
-.grid-form input,.grid-form select,.grid-form textarea{width:100%;padding:11px;border:1px solid #dce5de;border-radius:8px;margin-top:6px}
+.grid-form label{font-size:12px;color:#526a59}
+.grid-form input,.grid-form select,.grid-form textarea{width:100%;padding:11px;border:1px solid #dce5d6;border-radius:9px;margin-top:6px;background:#fbfcf7;color:var(--ink)}
 .grid-form textarea{min-height:70px}
 .full{grid-column:1/-1}
-.message{padding:10px;border-radius:8px;margin:10px 0;font-size:13px;display:none}
+.message{padding:10px;border-radius:9px;margin:10px 0;font-size:13px;display:none}
 .error{background:#ffeded;color:#b42318}
-.success{background:#e9f8ee;color:#087b3b}
+.success{background:#e7f6e8;color:#087b3b}
 .empty{text-align:center;padding:30px;color:#77847b}
-.menu-btn{display:none;border:0;background:#eaf4ed;padding:8px;border-radius:8px}
+.menu-btn{display:none;border:0;background:#e5f0d9;color:#145c35;padding:9px 11px;border-radius:9px}
 @media(max-width:850px){
 .sidebar{position:fixed;z-index:10;left:-260px;top:0;bottom:0;transition:.2s}
 .sidebar.open{left:0}
@@ -68,7 +72,15 @@ td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee
 .content{padding:15px}
 .topbar{padding:0 15px}
 }
-@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat strong{font-size:22px}.grid-form{grid-template-columns:1fr}.full{grid-column:auto}}
+@media(max-width:480px){
+.cards{grid-template-columns:1fr 1fr}
+.stat{padding:14px}
+.stat strong{font-size:23px}
+.grid-form{grid-template-columns:1fr}
+.full{grid-column:auto}
+.panel{padding:15px}
+.page-head h1{font-size:22px}
+}
 </style>
 </head>
 <body>
@@ -83,7 +95,7 @@ td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee
   <label>Password</label>
   <input id="loginPassword" class="field" type="password" placeholder="Password">
   <div id="loginMessage" class="message error"></div>
-  <button id="loginBtn" class="primary" style="width:100%" type="button" onclick="alert('BUTTON WORKING');login()" to Dashboard</button>
+  <button id="loginBtn" class="primary" style="width:100%" type="button" onclick="login()">Login to Dashboard</button>
  </div>
 </div>
 
@@ -116,7 +128,10 @@ td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee
   <div class="content">
 
    <section id="dashboardPage">
-    <div class="page-head"><div><h1>Dashboard</h1><div class="muted">GAON MART का पूरा बिजनेस एक जगह</div></div><button class="secondary" onclick="refreshAll()">↻ Refresh</button></div>
+    <div class="page-head">
+     <div><h1>Dashboard</h1><div class="muted">GAON MART का पूरा बिजनेस एक जगह</div></div>
+     <button class="secondary" onclick="refreshAll()">↻ Refresh</button>
+    </div>
     <div class="cards">
      <div class="stat"><span>Total Orders</span><strong id="totalOrders">0</strong></div>
      <div class="stat"><span>Total Products</span><strong id="totalProducts">0</strong></div>
@@ -143,7 +158,10 @@ td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee
       <label class="full">Product Photo<input id="pImage" type="file" accept="image/*"></label>
      </div>
      <div id="productMessage" class="message"></div>
-     <div class="actions" style="margin-top:14px"><button class="primary" onclick="saveProduct()">Save Product</button><button class="secondary" onclick="closeProductForm()">Cancel</button></div>
+     <div class="actions" style="margin-top:14px">
+      <button class="primary" onclick="saveProduct()">Save Product</button>
+      <button class="secondary" onclick="closeProductForm()">Cancel</button>
+     </div>
     </div>
     <div class="panel">
      <input id="productSearch" class="field" style="max-width:350px" placeholder="Search product..." oninput="renderProducts()">
@@ -155,7 +173,10 @@ td img{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eee
     <div class="page-head"><div><h1>Categories</h1><div class="muted">Product categories मैनेज करें</div></div></div>
     <div class="panel">
      <h3>Add Category</h3>
-     <div class="actions"><input id="categoryName" class="field" style="max-width:350px;margin:0" placeholder="Category name"><button class="primary" onclick="addCategory()">Add Category</button></div>
+     <div class="actions">
+      <input id="categoryName" class="field" style="max-width:350px;margin:0" placeholder="Category name">
+      <button class="primary" onclick="addCategory()">Add Category</button>
+     </div>
      <div id="categoryMessage" class="message"></div>
     </div>
     <div class="panel"><h3>All Categories</h3><div id="categoriesTable" class="table-wrap"></div></div>
@@ -207,11 +228,18 @@ function el(id){return document.getElementById(id)}
 function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function msg(id,text,ok=false){
- const x=el(id);x.textContent=text;x.className="message "+(ok?"success":"error");x.style.display="block";
+ const x=el(id);
+ x.textContent=text;
+ x.className="message "+(ok?"success":"error");
+ x.style.display="block";
 }
 function hideMsg(id){el(id).style.display="none"}
+
 function initDB(){
- if(!window.supabase){msg("loginMessage","Supabase library लोड नहीं हुई। Internet चालू करके refresh करें।");return false}
+ if(!window.supabase){
+  msg("loginMessage","Supabase library लोड नहीं हुई। Internet चालू करके refresh करें।");
+  return false;
+ }
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  return true;
 }
@@ -221,8 +249,13 @@ async function login(){
  if(!initDB())return;
  const email=el("loginEmail").value.trim();
  const password=el("loginPassword").value;
- if(!email||!password){msg("loginMessage","Email और Password दोनों भरें।");return}
- const btn=el("loginBtn");btn.disabled=true;btn.textContent="Checking...";
+ if(!email||!password){
+  msg("loginMessage","Email और Password दोनों भरें।");
+  return;
+ }
+ const btn=el("loginBtn");
+ btn.disabled=true;
+ btn.textContent="Checking...";
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});
   if(error)throw error;
@@ -238,15 +271,18 @@ async function login(){
   el("app").classList.remove("hidden");
   el("adminEmail").textContent=profile.full_name||user.email;
   await refreshAll();
- }catch(e){msg("loginMessage",e.message||"Login failed")}
- finally{btn.disabled=false;btn.textContent="Login to Dashboard"}
+ }catch(e){
+  msg("loginMessage",e.message||"Login failed");
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Login to Dashboard";
+ }
 }
 
 async function logout(){
  if(db)await db.auth.signOut();
  location.reload();
 }
-
 function toggleMenu(){el("sidebar").classList.toggle("open")}
 
 function showPage(name,button){
@@ -272,7 +308,10 @@ async function refreshAll(){
 
 async function loadProducts(){
  const {data,error}=await db.from("products").select("*").order("id",{ascending:false});
- if(error){el("productsTable").innerHTML='<div class="empty">Products load नहीं हुए: '+safe(error.message)+'</div>';return}
+ if(error){
+  el("productsTable").innerHTML='<div class="empty">Products load नहीं हुए: '+safe(error.message)+'</div>';
+  return;
+ }
  products=data||[];
  renderProducts();
  fillCategoryDropdown();
@@ -282,7 +321,10 @@ async function loadProducts(){
 function renderProducts(){
  const q=(el("productSearch")?.value||"").toLowerCase();
  const list=products.filter(p=>(p.name||"").toLowerCase().includes(q));
- if(!list.length){el("productsTable").innerHTML='<div class="empty">कोई product नहीं मिला।</div>';return}
+ if(!list.length){
+  el("productsTable").innerHTML='<div class="empty">कोई product नहीं मिला।</div>';
+  return;
+ }
  el("productsTable").innerHTML=`<table><thead><tr><th>Photo</th><th>Product</th><th>Price</th><th>Stock</th><th>Active</th><th>Action</th></tr></thead><tbody>
  ${list.map(p=>`<tr>
  <td>${p.image_url?`<img src="${safe(p.image_url)}" alt="">`:"—"}</td>
@@ -294,7 +336,8 @@ function renderProducts(){
 }
 
 function fillCategoryDropdown(){
- const s=el("pCategory");if(!s)return;
+ const s=el("pCategory");
+ if(!s)return;
  const old=s.value;
  s.innerHTML='<option value="">Select Category</option>'+categories.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join("");
  if(old)s.value=old;
@@ -304,14 +347,17 @@ function newProduct(){
  el("productId").value="";
  el("productFormTitle").textContent="Add New Product";
  ["pName","pPrice","pStock","pPack","pUnit","pDescription"].forEach(id=>el(id).value="");
- el("pStock").value="0";el("pPack").value="1";el("pImage").value="";
+ el("pStock").value="0";
+ el("pPack").value="1";
+ el("pImage").value="";
  hideMsg("productMessage");
  el("productFormPanel").classList.remove("hidden");
 }
 function closeProductForm(){el("productFormPanel").classList.add("hidden")}
 
 function editProduct(id){
- const p=products.find(x=>Number(x.id)===id);if(!p)return;
+ const p=products.find(x=>Number(x.id)===id);
+ if(!p)return;
  el("productId").value=p.id;
  el("productFormTitle").textContent="Edit Product";
  el("pName").value=p.name||"";
@@ -332,7 +378,10 @@ async function saveProduct(){
  const name=el("pName").value.trim();
  const price=Number(el("pPrice").value);
  const stock=Number(el("pStock").value);
- if(!name||el("pPrice").value===""||price<0||stock<0){msg("productMessage","Product name, सही price और stock भरें।");return}
+ if(!name||el("pPrice").value===""||price<0||stock<0){
+  msg("productMessage","Product name, सही price और stock भरें।");
+  return;
+ }
  const id=el("productId").value;
  const old=products.find(p=>String(p.id)===String(id));
  const payload={
@@ -360,7 +409,9 @@ async function saveProduct(){
   msg("productMessage","Product save हो गया।",true);
   await loadProducts();
   setTimeout(closeProductForm,700);
- }catch(e){msg("productMessage",e.message||"Product save नहीं हुआ।")}
+ }catch(e){
+  msg("productMessage",e.message||"Product save नहीं हुआ।");
+ }
 }
 
 async function deleteProduct(id){
@@ -372,87 +423,5 @@ async function deleteProduct(id){
 
 async function loadCategories(){
  const {data,error}=await db.from("categories").select("*").order("id");
- if(error){el("categoriesTable").innerHTML='<div class="empty">'+safe(error.message)+'</div>';return}
- categories=data||[];
- fillCategoryDropdown();
- el("categoriesTable").innerHTML=categories.length?`<table><thead><tr><th>ID</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>
- ${categories.map(c=>`<tr><td>${c.id}</td><td>${safe(c.name)}</td><td>${c.is_active?"Active":"Hidden"}</td><td><div class="actions"><button class="secondary small" onclick="renameCategory(${Number(c.id)})">Rename</button><button class="danger small" onclick="removeCategory(${Number(c.id)})">Delete</button></div></td></tr>`).join("")}</tbody></table>`:'<div class="empty">अभी कोई category नहीं है।</div>';
-}
-async function addCategory(){
- const name=el("categoryName").value.trim();
- if(!name){msg("categoryMessage","Category का नाम लिखें।");return}
- const {error}=await db.from("categories").insert({name,is_active:true});
- if(error){msg("categoryMessage",error.message);return}
- el("categoryName").value="";msg("categoryMessage","Category add हो गई।",true);await loadCategories();
-}
-async function renameCategory(id){
- const c=categories.find(x=>Number(x.id)===id);if(!c)return;
- const name=prompt("नया category नाम:",c.name);if(!name||!name.trim())return;
- const {error}=await db.from("categories").update({name:name.trim()}).eq("id",id);
- if(error){alert(error.message);return}await loadCategories();
-}
-async function removeCategory(id){
- if(!confirm("Category delete करें?"))return;
- 
- const {error}=await db.from("categories").delete().eq("id",id);
- if(error){alert(error.message);return}
- await loadCategories();
-}
-
-async function loadOrders(){
- const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
- if(error){el("ordersTable").textContent=error.message;return}
- orders=data||[];
- renderOrders();
- updateDashboard();
-}
-
-function renderOrders(){
- el("ordersTable").innerHTML=orders.length?`<table><tr><th>Order</th><th>Amount</th><th>Status</th><th>Update</th></tr>
- ${orders.map(o=>`<tr><td>#${o.id}</td><td>${money(o.total_amount)}</td><td>${safe(o.status)}</td><td>
- <select id="st${o.id}">${["placed","confirmed","packed","assigned","picked_up","delivered","cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select>
- <button class="primary small" onclick="updateOrder(${o.id})">Save</button></td></tr>`).join("")}</table>`:'<div class="empty">अभी कोई Order नहीं है।</div>';
-}
-
-async function updateOrder(id){
- const {error}=await db.from("orders").update({status:el("st"+id).value}).eq("id",id);
- if(error){alert(error.message);return}
- await loadOrders();
-}
-
-async function loadCustomers(){
- const {data,error}=await db.from("profiles").select("id,full_name,phone,role").eq("role","customer");
- if(error){el("customersTable").textContent=error.message;return}
- customers=data||[];
- el("customersTable").innerHTML=customers.length?`<table><tr><th>Name</th><th>Phone</th></tr>${customers.map(c=>`<tr><td>${safe(c.full_name)}</td><td>${safe(c.phone)}</td></tr>`).join("")}</table>`:'<div class="empty">कोई Customer नहीं है।</div>';
- updateDashboard();
-}
-
-async function loadDelivery(){
- const {data,error}=await db.from("delivery_staff").select("*");
- if(error){el("deliveryTable").textContent=error.message;return}
- deliveryStaff=data||[];
- el("deliveryTable").innerHTML=deliveryStaff.length?`<table><tr><th>User ID</th><th>Status</th></tr>${deliveryStaff.map(d=>`<tr><td>${safe(d.user_id)}</td><td>${d.is_active?"Active":"Inactive"}</td></tr>`).join("")}</table>`:'<div class="empty">Delivery Staff नहीं है।</div>';
-}
-
-function updateDashboard(){
- el("totalOrders").textContent=orders.length;
- el("totalProducts").textContent=products.length;
- el("totalCustomers").textContent=customers.length;
- el("totalRevenue").textContent=money(orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+Number(o.total_amount||0),0));
- el("recentOrders").innerHTML=orders.slice(0,5).map(o=>`<p>Order #${o.id} — ${money(o.total_amount)} — ${safe(o.status)}</p>`).join("")||"अभी कोई Order नहीं";
- el("lowStock").innerHTML=products.filter(p=>Number(p.stock)<=5).map(p=>`<p>${safe(p.name)} — Stock: ${p.stock}</p>`).join("")||"Stock ठीक है";
-}
-
-function loadReports(){
- const delivered=orders.filter(o=>o.status==="delivered");
- el("reportOrders").textContent=orders.length;
- el("reportDelivered").textContent=delivered.length;
- el("reportCancelled").textContent=orders.filter(o=>o.status==="cancelled").length;
- el("reportRevenue").textContent=money(delivered.reduce((a,o)=>a+Number(o.total_amount||0),0));
- el("reportStatus").textContent="Reports अपडेट हो गईं।";
-}
-</script>
-</body>
-</html>
-
+ if(error){
+  el("categoriesTable").innerHTML='<div class="
